@@ -1,108 +1,154 @@
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Wrench, CreditCard, CheckCircle2 } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  CreditCard,
+  Route,
+  ShieldCheck,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react';
 import { Navbar } from '../components/Navbar.tsx';
 import { Footer } from '../components/Footer.tsx';
 import { SafeImage } from '../components/SafeImage.tsx';
+import { Reveal, stagger, fadeUp } from '../components/Reveal.tsx';
+import { Badge } from '../components/ui/badge.tsx';
+import { Button } from '../components/ui/button.tsx';
+import { Card, CardContent } from '../components/ui/card.tsx';
 import { HERO_WORKSHOP_IMAGE } from '../types/index.ts';
+import { motion } from 'motion/react';
+
+const PILLARS: Array<{ icon: LucideIcon; title: string; desc: string }> = [
+  {
+    icon: ShieldCheck,
+    title: 'Admin-reviewed services',
+    desc: 'Every technician listing and edit goes through administrative approval before customers can book it.',
+  },
+  {
+    icon: Route,
+    title: 'Clear job pipeline',
+    desc: 'Bookings move through explicit stages — requested, accepted, in-progress and completed — with a full audit history.',
+  },
+  {
+    icon: CreditCard,
+    title: 'Server-verified payments',
+    desc: 'Stripe Checkout sessions validate ownership, completion status and the server-stored final amount.',
+  },
+];
+
+const GUARANTEES = [
+  'Zero upfront charges prior to completed work',
+  'Read-only technician & customer identity verification',
+  'PDF payment invoices generated for every paid repair',
+  'Dedicated role dashboards for customers, technicians, and admins',
+];
 
 export function AboutPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-[#0B1120]">
+    <div className="flex min-h-screen flex-col bg-background">
       <Navbar />
 
-      <main className="flex-1 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-6">
-            <p className="text-xs font-semibold text-blue-600 dark:text-blue-400 mb-2">
-              About FixMate
-            </p>
-            <h1 className="text-3xl sm:text-4xl font-display font-bold text-slate-900 dark:text-white [text-wrap:balance]">
-              Built for Accountable Electronics &amp; Appliance Repair
-            </h1>
-            <p className="mt-4 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-              FixMate connects households and teams with specialist technicians across seven core hardware domains. Every listing is manually approved before appearing publicly, and customers never pay until the repair is marked completed.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link
-                to="/services"
-                className="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium"
-              >
-                Explore Services
-              </Link>
-              <Link
-                to="/sign-up"
-                className="px-5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-sm font-medium"
-              >
-                Create Account
-              </Link>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6">
-            <div className="aspect-[16/10] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
-              <SafeImage
-                src={HERO_WORKSHOP_IMAGE}
-                alt="FixMate repair specialists at diagnostic bench"
-                className="w-full h-full object-cover"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[
-            {
-              icon: ShieldCheck,
-              title: 'Admin-Reviewed Services',
-              desc: 'Every technician listing and edit goes through administrative approval before customers can book it.',
-            },
-            {
-              icon: Wrench,
-              title: 'Clear Job Pipeline',
-              desc: 'Bookings move through explicit stages: requested, accepted, in-progress, and completed with full audit history.',
-            },
-            {
-              icon: CreditCard,
-              title: 'Server-Verified Payments',
-              desc: 'Stripe Checkout sessions validate ownership, completion status, and server-stored final amounts.',
-            },
-          ].map((card) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={card.title}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6"
-              >
-                <Icon className="w-5 h-5 text-blue-600 dark:text-blue-400 mb-3" />
-                <h2 className="text-base font-display font-semibold text-slate-900 dark:text-white">
-                  {card.title}
-                </h2>
-                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {card.desc}
-                </p>
+      <main className="flex-1">
+        {/* Hero */}
+        <section className="container-page py-14 sm:py-16">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+            <Reveal className="lg:col-span-6">
+              <Badge variant="info" className="mb-4">
+                About FixMate
+              </Badge>
+              <h1 className="text-balance font-display text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-[2.75rem]">
+                Built for accountable electronics &amp; appliance repair
+              </h1>
+              <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                FixMate connects households and teams with specialist technicians across seven core
+                hardware domains. Every listing is manually approved before appearing publicly, and
+                customers never pay until the repair is marked completed.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Button size="lg" asChild>
+                  <Link to="/services">
+                    Explore services
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                </Button>
+                <Button size="lg" variant="outline" asChild>
+                  <Link to="/sign-up">Create account</Link>
+                </Button>
               </div>
-            );
-          })}
-        </div>
+            </Reveal>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8">
-          <h2 className="text-xl font-display font-bold text-slate-900 dark:text-white mb-4">
-            Our Quality Guarantees
-          </h2>
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-slate-600 dark:text-slate-300">
-            {[
-              'Zero upfront charges prior to completed work',
-              'Read-only technician & customer identity verification',
-              'PDF payment invoices generated for every paid repair',
-              'Dedicated role dashboards for customers, technicians, and admins',
-            ].map((item) => (
-              <li key={item} className="flex items-center gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+            <Reveal className="lg:col-span-6" delay={0.1}>
+              <div className="overflow-hidden rounded-2xl border bg-muted shadow-[0_28px_70px_-45px_rgba(15,23,42,0.6)]">
+                <SafeImage
+                  src={HERO_WORKSHOP_IMAGE}
+                  alt="FixMate repair specialists at a diagnostic bench"
+                  fallbackLabel="FixMate Repair Studio"
+                  className="aspect-[16/10] w-full object-cover"
+                />
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        {/* Pillars */}
+        <section className="border-y bg-card">
+          <div className="container-page py-14">
+            <motion.div
+              className="grid grid-cols-1 gap-6 md:grid-cols-3"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.2 }}
+              variants={stagger}
+            >
+              {PILLARS.map((card) => (
+                <motion.div key={card.title} variants={fadeUp}>
+                  <Card className="h-full transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30">
+                    <CardContent className="p-6">
+                      <span className="flex size-11 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                        <card.icon className="size-5" aria-hidden="true" />
+                      </span>
+                      <h2 className="mt-4 font-display text-base font-semibold text-foreground">
+                        {card.title}
+                      </h2>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                        {card.desc}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              ))}
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Guarantees */}
+        <section className="container-page py-14">
+          <Reveal className="rounded-2xl border bg-card p-7 sm:p-9">
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 items-center justify-center rounded-lg bg-success/10 text-success">
+                <Wrench className="size-5" aria-hidden="true" />
+              </span>
+              <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
+                Our quality guarantees
+              </h2>
+            </div>
+
+            <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {GUARANTEES.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-start gap-2.5 rounded-lg bg-muted px-4 py-3 text-sm text-foreground"
+                >
+                  <CheckCircle2
+                    className="mt-0.5 size-4 shrink-0 text-success"
+                    aria-hidden="true"
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+        </section>
       </main>
 
       <Footer />

@@ -1,8 +1,20 @@
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
-import { Download } from 'lucide-react';
+import { Download, Receipt } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardLayout } from '../../components/DashboardLayout.tsx';
+import { Reveal } from '../../components/Reveal.tsx';
+import { Button } from '../../components/ui/button.tsx';
+import { Card } from '../../components/ui/card.tsx';
+import { Skeleton } from '../../components/ui/skeleton.tsx';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../../components/ui/table.tsx';
 import { apiFetch, downloadInvoicePdf } from '../../lib/api.ts';
 import { Payment } from '../../types/index.ts';
 
@@ -22,74 +34,87 @@ export function CustomerPaymentsPage() {
       title="Payment History"
       breadcrumb="Dashboard / Customer / Payments"
     >
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800">
-          <h2 className="text-base font-display font-bold text-slate-900 dark:text-white">
-            Verified Repair Transactions
-          </h2>
-        </div>
+      <Reveal>
+        <Card className="overflow-hidden">
+          <div className="border-b px-5 py-4 sm:px-6">
+            <h2 className="font-display text-lg font-bold text-foreground">
+              Verified Repair Transactions
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Every completed payment recorded for your repair bookings.
+            </p>
+          </div>
 
-        {loading ? (
-          <div className="p-6 space-y-3 animate-pulse">
-            <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded" />
-            <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded" />
-          </div>
-        ) : payments.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-600 dark:text-slate-400">
-            No completed payments recorded yet.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                <tr>
-                  <th className="px-6 py-3 font-medium">Service</th>
-                  <th className="px-6 py-3 font-medium">Technician</th>
-                  <th className="px-6 py-3 font-medium">Transaction ID</th>
-                  <th className="px-6 py-3 font-medium">Payment Date</th>
-                  <th className="px-6 py-3 font-medium text-right">Amount</th>
-                  <th className="px-6 py-3 font-medium text-right">Invoice</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          {loading ? (
+            <div className="space-y-3 p-5 sm:p-6" aria-busy="true">
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          ) : payments.length === 0 ? (
+            <div className="flex flex-col items-center px-6 py-14 text-center">
+              <span className="flex size-14 items-center justify-center rounded-full bg-accent text-accent-foreground">
+                <Receipt className="size-6" aria-hidden="true" />
+              </span>
+              <p className="mt-4 font-display text-lg font-semibold text-foreground">
+                No payments yet
+              </p>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                No completed payments recorded yet.
+              </p>
+            </div>
+          ) : (
+            <Table className="min-w-[760px]">
+              <TableHeader className="bg-muted/50">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="px-5 sm:px-6">Service</TableHead>
+                  <TableHead>Technician</TableHead>
+                  <TableHead>Transaction ID</TableHead>
+                  <TableHead>Payment Date</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead className="px-5 text-right sm:px-6">Invoice</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {payments.map((p) => (
-                  <tr key={p._id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                    <td className="px-6 py-3.5 font-medium text-slate-900 dark:text-white">
+                  <TableRow key={p._id}>
+                    <TableCell className="px-5 py-3 font-medium text-foreground sm:px-6">
                       {p.serviceTitle}
-                    </td>
-                    <td className="px-6 py-3.5 text-slate-600 dark:text-slate-300">
+                    </TableCell>
+                    <TableCell className="py-3 text-muted-foreground">
                       {p.technicianName}
-                    </td>
-                    <td className="px-6 py-3.5 font-mono text-xs text-slate-600 dark:text-slate-400">
+                    </TableCell>
+                    <TableCell className="py-3 font-mono text-xs text-muted-foreground">
                       {p.transactionId}
-                    </td>
-                    <td className="px-6 py-3.5 tabular-nums text-slate-600 dark:text-slate-400">
+                    </TableCell>
+                    <TableCell className="py-3 tabular-nums text-muted-foreground">
                       {format(new Date(p.paidAt), 'MMM d, yyyy')}
-                    </td>
-                    <td className="px-6 py-3.5 text-right tabular-nums font-semibold text-slate-900 dark:text-white">
+                    </TableCell>
+                    <TableCell className="py-3 text-right font-semibold tabular-nums text-foreground">
                       ${p.amount.toFixed(2)}
-                    </td>
-                    <td className="px-6 py-3.5 text-right">
-                      <button
+                    </TableCell>
+                    <TableCell className="px-5 py-3 text-right sm:px-6">
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="sm"
                         onClick={() =>
                           downloadInvoicePdf(p).catch(() =>
                             toast.error('Could not generate the invoice PDF.')
                           )
                         }
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
                       >
-                        <Download className="w-3.5 h-3.5" />
+                        <Download aria-hidden="true" />
                         PDF
-                      </button>
-                    </td>
-                  </tr>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+              </TableBody>
+            </Table>
+          )}
+        </Card>
+      </Reveal>
     </DashboardLayout>
   );
 }

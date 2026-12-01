@@ -1,12 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Clock, CreditCard, Star, Ban, X } from 'lucide-react';
+import { Ban, ClipboardList, Clock, CreditCard, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardLayout } from '../../components/DashboardLayout.tsx';
+import { Reveal } from '../../components/Reveal.tsx';
 import { SafeImage } from '../../components/SafeImage.tsx';
 import { StatusLabel } from '../../components/StatusBadge.tsx';
 import { BookingTimelineModal } from '../../components/BookingTimelineModal.tsx';
+import { Button } from '../../components/ui/button.tsx';
+import { Card } from '../../components/ui/card.tsx';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../../components/ui/dialog.tsx';
+import { Label } from '../../components/ui/label.tsx';
+import { Skeleton } from '../../components/ui/skeleton.tsx';
+import { Textarea } from '../../components/ui/textarea.tsx';
 import { apiFetch } from '../../lib/api.ts';
+import { cn } from '../../lib/utils.ts';
 import { Booking } from '../../types/index.ts';
 
 export function CustomerBookingsPage() {
@@ -106,134 +121,150 @@ export function CustomerBookingsPage() {
       breadcrumb="Dashboard / Customer / Bookings"
     >
       {loading ? (
-        <div className="space-y-4 animate-pulse">
+        <div className="space-y-4" aria-busy="true">
           {Array.from({ length: 3 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="h-32 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl"
-            />
+            <Card key={idx} className="p-5">
+              <div className="flex flex-col gap-4 sm:flex-row">
+                <Skeleton className="h-20 w-full shrink-0 rounded-lg sm:w-24" />
+                <div className="min-w-0 flex-1 space-y-3">
+                  <Skeleton className="h-3 w-44" />
+                  <Skeleton className="h-5 w-2/3" />
+                  <Skeleton className="h-3 w-full max-w-md" />
+                  <Skeleton className="h-5 w-32" />
+                </div>
+              </div>
+            </Card>
           ))}
         </div>
       ) : bookings.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-12 text-center">
-          <h2 className="text-lg font-display font-semibold text-slate-900 dark:text-white">
+        <Card className="px-6 py-14 text-center">
+          <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-accent text-accent-foreground">
+            <ClipboardList className="size-6" aria-hidden="true" />
+          </span>
+          <h2 className="mt-4 font-display text-lg font-semibold text-foreground">
             No Repair Bookings Yet
           </h2>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
             Browse verified services and submit your first repair request.
           </p>
-          <Link
-            to="/services"
-            className="mt-5 inline-block px-5 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium"
-          >
-            Find a Service
-          </Link>
-        </div>
+          <Button asChild className="mt-5">
+            <Link to="/services">Find a Service</Link>
+          </Button>
+        </Card>
       ) : (
-        <div className="space-y-4">
-          {bookings.map((b) => (
-            <div
-              key={b._id}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5"
-            >
-              <div className="flex items-start gap-4 min-w-0">
-                <div className="w-24 h-20 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
-                  <SafeImage
-                    src={b.serviceImage}
-                    alt={b.serviceTitle}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span>{b.category}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">Date: {b.preferredDate}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>Tech: {b.technicianName}</span>
+        <Reveal>
+          <div className="space-y-4">
+            {bookings.map((b) => (
+              <Card key={b._id} className="p-5">
+                <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex min-w-0 items-start gap-4">
+                    <div className="h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
+                      <SafeImage
+                        src={b.serviceImage}
+                        alt={b.serviceTitle}
+                        className="h-full w-full object-cover"
+                        fallbackLabel={b.serviceTitle}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <span>{b.category}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">Date: {b.preferredDate}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>Tech: {b.technicianName}</span>
+                      </div>
+                      <h3 className="mt-1 truncate font-display text-base font-bold text-foreground">
+                        {b.serviceTitle}
+                      </h3>
+                      <p className="mt-1 line-clamp-2 max-w-xl text-xs text-muted-foreground">
+                        {b.problemDescription}
+                      </p>
+
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <StatusLabel status={b.status} />
+                        <StatusLabel status={b.paymentStatus} />
+                      </div>
+                    </div>
                   </div>
-                  <h3 className="mt-1 text-base font-display font-bold text-slate-900 dark:text-white truncate">
-                    {b.serviceTitle}
-                  </h3>
-                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 line-clamp-2 max-w-xl">
-                    {b.problemDescription}
-                  </p>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-4">
-                    <StatusLabel status={b.status} />
-                    <StatusLabel status={b.paymentStatus} />
+                  <div className="flex shrink-0 flex-col items-start gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-end lg:border-t-0 lg:pt-0">
+                    <div className="lg:text-right">
+                      <p className="text-xs text-muted-foreground">
+                        Base:{' '}
+                        <span className="tabular-nums">${b.basePrice.toFixed(2)}</span>
+                        {b.finalAmount !== null && (
+                          <>
+                            {' · '}Final:{' '}
+                            <span className="font-semibold tabular-nums text-foreground">
+                              ${b.finalAmount.toFixed(2)}
+                            </span>
+                          </>
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setTimelineBooking(b)}
+                      >
+                        <Clock aria-hidden="true" />
+                        Timeline
+                      </Button>
+
+                      {b.status === 'requested' && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={busyId === b._id}
+                          onClick={() => setConfirmCancel(b)}
+                          className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          <Ban aria-hidden="true" />
+                          Cancel
+                        </Button>
+                      )}
+
+                      {b.status === 'completed' && b.paymentStatus === 'unpaid' && (
+                        <Button
+                          type="button"
+                          variant="default"
+                          size="sm"
+                          disabled={busyId === b._id}
+                          onClick={() => handlePayNow(b)}
+                        >
+                          <CreditCard aria-hidden="true" />
+                          {busyId === b._id ? 'Starting Checkout...' : 'Pay Now'}
+                        </Button>
+                      )}
+
+                      {b.status === 'completed' && b.paymentStatus === 'paid' && !b.rating && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setReviewTarget(b);
+                            setRating(5);
+                            setReviewComment('');
+                          }}
+                          className="border-warning/50 text-warning hover:bg-warning/10 hover:text-warning"
+                        >
+                          <Star aria-hidden="true" />
+                          Leave Review
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-3 shrink-0 border-t lg:border-t-0 pt-4 lg:pt-0 border-slate-100 dark:border-slate-800">
-                <div className="lg:text-right">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Base: <span className="tabular-nums">${b.basePrice.toFixed(2)}</span>
-                    {b.finalAmount !== null && (
-                      <>
-                        {' · '}Final:{' '}
-                        <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
-                          ${b.finalAmount.toFixed(2)}
-                        </span>
-                      </>
-                    )}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setTimelineBooking(b)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
-                  >
-                    <Clock className="w-3.5 h-3.5" />
-                    Timeline
-                  </button>
-
-                  {b.status === 'requested' && (
-                    <button
-                      type="button"
-                      disabled={busyId === b._id}
-                      onClick={() => setConfirmCancel(b)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 whitespace-nowrap"
-                    >
-                      <Ban className="w-3.5 h-3.5" />
-                      Cancel
-                    </button>
-                  )}
-
-                  {b.status === 'completed' && b.paymentStatus === 'unpaid' && (
-                    <button
-                      type="button"
-                      disabled={busyId === b._id}
-                      onClick={() => handlePayNow(b)}
-                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium whitespace-nowrap disabled:opacity-60"
-                    >
-                      <CreditCard className="w-3.5 h-3.5" />
-                      {busyId === b._id ? 'Starting Checkout...' : 'Pay Now'}
-                    </button>
-                  )}
-
-                  {b.status === 'completed' && b.paymentStatus === 'paid' && !b.rating && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setReviewTarget(b);
-                        setRating(5);
-                        setReviewComment('');
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-800 text-xs font-medium text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30 whitespace-nowrap"
-                    >
-                      <Star className="w-3.5 h-3.5" />
-                      Leave Review
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+              </Card>
+            ))}
+          </div>
+        </Reveal>
       )}
 
       {/* Timeline Modal */}
@@ -244,101 +275,116 @@ export function CustomerBookingsPage() {
 
       {/* Cancel Confirmation Modal */}
       {confirmCancel && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-            <h2 className="text-lg font-display font-bold text-slate-900 dark:text-white">
-              Cancel Repair Request?
-            </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-              Are you sure you want to cancel your booking for{' '}
-              <span className="font-semibold text-slate-900 dark:text-white">
-                {confirmCancel.serviceTitle}
-              </span>
-              ?
-            </p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setConfirmCancel(null);
+          }}
+        >
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Cancel Repair Request?</DialogTitle>
+              <DialogDescription>
+                Are you sure you want to cancel your booking for{' '}
+                <span className="font-medium text-foreground">
+                  {confirmCancel.serviceTitle}
+                </span>
+                ?
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => setConfirmCancel(null)}
-                className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200"
               >
                 Keep Booking
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="destructive"
                 disabled={busyId === confirmCancel._id}
                 onClick={handleCancel}
-                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium"
               >
                 {busyId === confirmCancel._id ? 'Cancelling...' : 'Confirm Cancel'}
-              </button>
-            </div>
-          </div>
-        </div>
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* Review Modal */}
       {reviewTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-display font-bold text-slate-900 dark:text-white">
-                Rate Your Repair
-              </h2>
-              <button
-                type="button"
-                onClick={() => setReviewTarget(null)}
-                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setReviewTarget(null);
+          }}
+        >
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Rate Your Repair</DialogTitle>
+              <DialogDescription>
+                Share how the repair went to help other customers.
+              </DialogDescription>
+            </DialogHeader>
             <form onSubmit={handleReviewSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <div className="space-y-2">
+                <span
+                  id="review-rating-label"
+                  className="text-sm font-medium text-foreground"
+                >
                   Rating (1 to 5)
-                </label>
-                <div className="flex gap-2">
+                </span>
+                <div
+                  role="group"
+                  aria-labelledby="review-rating-label"
+                  className="flex gap-2"
+                >
                   {[1, 2, 3, 4, 5].map((num) => (
                     <button
                       key={num}
                       type="button"
                       onClick={() => setRating(num)}
-                      className={`p-2 rounded-lg border ${
+                      aria-label={`Rate ${num} out of 5`}
+                      aria-pressed={rating >= num}
+                      className={cn(
+                        'flex size-10 items-center justify-center rounded-md border transition-colors',
                         rating >= num
-                          ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-500'
-                          : 'border-slate-200 dark:border-slate-700 text-slate-400'
-                      }`}
+                          ? 'border-warning bg-warning/10 text-warning'
+                          : 'border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                      )}
                     >
-                      <Star className="w-4 h-4 fill-current" />
+                      <Star
+                        aria-hidden="true"
+                        className={rating >= num ? 'fill-current' : undefined}
+                      />
                     </button>
                   ))}
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Review Comment *
-                </label>
-                <textarea
+              <div className="space-y-1.5">
+                <Label htmlFor="review-comment">Review Comment *</Label>
+                <Textarea
+                  id="review-comment"
                   rows={3}
                   required
                   minLength={4}
                   value={reviewComment}
                   onChange={(e) => setReviewComment(e.target.value)}
                   placeholder="Share how the repair went..."
-                  className="w-full px-3 py-2 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
                 />
               </div>
-              <button
+              <Button
                 type="submit"
+                className="w-full"
                 disabled={busyId === reviewTarget._id}
-                className="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium"
               >
                 {busyId === reviewTarget._id ? 'Saving...' : 'Submit Review'}
-              </button>
+              </Button>
             </form>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
     </DashboardLayout>
   );

@@ -1,10 +1,11 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { Toaster } from 'sonner';
+import { Toaster } from './components/ui/sonner.tsx';
 import { AuthProvider } from './context/AuthContext.tsx';
 import { ThemeProvider } from './context/ThemeContext.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { ProtectedRoute } from './components/ProtectedRoute.tsx';
+import { ScrollToTop } from './components/ScrollToTop.tsx';
 
 import { HomePage } from './pages/HomePage.tsx';
 import { ServicesPage } from './pages/ServicesPage.tsx';
@@ -71,11 +72,11 @@ const ProfilePage = lazy(() =>
 
 function RouteFallback() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] dark:bg-[#0B1120] p-6">
+    <div className="flex min-h-screen items-center justify-center bg-background p-6">
       <div
         role="status"
         aria-label="Loading"
-        className="w-9 h-9 rounded-full border-[3px] border-slate-200 dark:border-slate-700 border-t-blue-600 animate-spin"
+        className="size-9 animate-spin rounded-full border-[3px] border-border border-t-primary motion-reduce:animate-none"
       />
     </div>
   );
@@ -87,6 +88,7 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <BrowserRouter>
+            <ScrollToTop />
             <Toaster position="top-right" richColors />
             <Suspense fallback={<RouteFallback />}>
               <Routes>

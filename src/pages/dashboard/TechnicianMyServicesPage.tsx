@@ -1,10 +1,50 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Pencil, Trash2, PlusCircle, X } from 'lucide-react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Pencil, PlusCircle, Trash2, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardLayout } from '../../components/DashboardLayout.tsx';
+import { Reveal } from '../../components/Reveal.tsx';
 import { SafeImage } from '../../components/SafeImage.tsx';
 import { StatusLabel } from '../../components/StatusBadge.tsx';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '../../components/ui/alert-dialog.tsx';
+import { Button } from '../../components/ui/button.tsx';
+import { Card } from '../../components/ui/card.tsx';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../../components/ui/dialog.tsx';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '../../components/ui/form.tsx';
+import { Input } from '../../components/ui/input.tsx';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../components/ui/select.tsx';
+import { Skeleton } from '../../components/ui/skeleton.tsx';
+import { Textarea } from '../../components/ui/textarea.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import {
   SERVICE_CATEGORIES,
@@ -13,6 +53,28 @@ import {
   ServiceCategory,
   ServiceMode,
 } from '../../types/index.ts';
+import { cn } from '@/lib/utils';
+
+const editServiceSchema = z.object({
+  title: z.string().trim().min(1, 'Title is required.'),
+  category: z.enum(SERVICE_CATEGORIES, 'Choose a category.'),
+  description: z
+    .string()
+    .trim()
+    .min(20, 'Description must be at least 20 characters.'),
+  basePrice: z
+    .string()
+    .trim()
+    .refine(
+      (value) => Number.isFinite(Number(value)) && Number(value) > 0,
+      'Base price must be greater than zero.'
+    ),
+  estimatedDuration: z.string().trim().min(1, 'Estimated duration is required.'),
+  serviceMode: z.enum(SERVICE_MODES, 'Choose a service mode.'),
+  serviceArea: z.string().trim().min(1, 'Service area is required.'),
+});
+
+type EditServiceFormValues = z.infer<typeof editServiceSchema>;
 
 export function TechnicianMyServicesPage() {
   const [services, setServices] = useState<Service[]>([]);
@@ -28,6 +90,21 @@ export function TechnicianMyServicesPage() {
   const [editDuration, setEditDuration] = useState('');
   const [editMode, setEditMode] = useState<ServiceMode>('Home Visit');
   const [editArea, setEditArea] = useState('');
+
+  // The edit* state remains the source of truth for handleSaveEdit; RHF mirrors
+  // it via `values` so the same validation rules render inline messages.
+  const editForm = useForm<EditServiceFormValues>({
+    resolver: zodResolver(editServiceSchema),
+    values: {
+      title: editTitle,
+      category: editCategory,
+      description: editDescription,
+      basePrice: editPrice,
+      estimatedDuration: editDuration,
+      serviceMode: editMode,
+      serviceArea: editArea,
+    },
+  });
 
   useEffect(() => {
     apiFetch<{ services: Service[] }>('/api/services/mine')
@@ -114,278 +191,373 @@ export function TechnicianMyServicesPage() {
       breadcrumb="Dashboard / Technician / My Services"
     >
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Manage your listings. Note: editing service details resets approval status to Pending Review.
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            Manage your listings. Note: editing service details resets approval status to
+            Pending Review.
           </p>
-          <Link
-            to="/dashboard/technician/add-service"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium whitespace-nowrap shrink-0"
-          >
-            <PlusCircle className="w-4 h-4" />
-            Add Service
-          </Link>
+          <Button asChild size="sm" className="shrink-0">
+            <Link to="/dashboard/technician/add-service">
+              <PlusCircle aria-hidden="true" />
+              Add Service
+            </Link>
+          </Button>
         </div>
 
         {loading ? (
-          <div className="space-y-4 animate-pulse">
-            <div className="h-28 bg-white dark:bg-slate-900 rounded-xl" />
-            <div className="h-28 bg-white dark:bg-slate-900 rounded-xl" />
+          <div className="space-y-4" aria-busy="true">
+            <Skeleton className="h-28 w-full rounded-xl" />
+            <Skeleton className="h-28 w-full rounded-xl" />
+            <Skeleton className="h-28 w-full rounded-xl" />
           </div>
         ) : services.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-12 text-center">
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-12 text-center">
+            <span className="flex size-14 items-center justify-center rounded-full bg-accent">
+              <Wrench className="size-6 text-accent-foreground" aria-hidden="true" />
+            </span>
+            <p className="font-display text-lg font-semibold text-foreground">
+              No services yet
+            </p>
+            <p className="text-sm text-muted-foreground">
               You haven't created any services yet.
             </p>
-            <Link
-              to="/dashboard/technician/add-service"
-              className="mt-4 inline-block px-5 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium"
-            >
-              Create First Service
-            </Link>
+            <Button asChild size="sm" className="mt-2">
+              <Link to="/dashboard/technician/add-service">Create First Service</Link>
+            </Button>
           </div>
         ) : (
-          <div className="space-y-4">
-            {services.map((svc) => (
-              <div
-                key={svc._id}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
-              >
-                <div className="flex items-start gap-4 min-w-0">
-                  <div className="w-24 h-20 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
-                    <SafeImage
-                      src={svc.image}
-                      alt={svc.title}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span>{svc.category}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{svc.serviceMode}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums font-semibold text-slate-900 dark:text-white">
-                        ${svc.basePrice.toFixed(2)}
-                      </span>
+          <Reveal>
+            <div className="space-y-4">
+              {services.map((svc) => (
+                <Card key={svc._id} className="p-5">
+                  <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+                    <div className="flex min-w-0 items-start gap-4">
+                      <div className="h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
+                        <SafeImage
+                          src={svc.image}
+                          alt={svc.title}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                          <span>{svc.category}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{svc.serviceMode}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold tabular-nums text-foreground">
+                            ${svc.basePrice.toFixed(2)}
+                          </span>
+                        </div>
+                        <h3 className="mt-1 truncate font-display text-base font-bold text-foreground">
+                          {svc.title}
+                        </h3>
+                        <div className="mt-2.5 flex flex-wrap items-center gap-3">
+                          <StatusLabel status={svc.approvalStatus} />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleToggleAvailability(svc)}
+                            className={cn(
+                              'h-7 px-2.5 text-xs',
+                              svc.isAvailable
+                                ? 'border-success/40 text-success hover:bg-success/10'
+                                : 'text-muted-foreground'
+                            )}
+                          >
+                            {svc.isAvailable ? 'Available: On' : 'Available: Paused'}
+                          </Button>
+                        </div>
+                      </div>
                     </div>
-                    <h3 className="mt-1 text-base font-display font-bold text-slate-900 dark:text-white truncate">
-                      {svc.title}
-                    </h3>
-                    <div className="mt-2.5 flex flex-wrap items-center gap-4">
-                      <StatusLabel status={svc.approvalStatus} />
-                      <button
-                        type="button"
-                        onClick={() => handleToggleAvailability(svc)}
-                        className={`text-xs font-medium px-2.5 py-1 rounded-md border ${
-                          svc.isAvailable
-                            ? 'border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-400'
-                            : 'border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400'
-                        }`}
-                      >
-                        {svc.isAvailable ? 'Available: On' : 'Available: Paused'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => openEdit(svc)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTarget(svc)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    Delete
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openEdit(svc)}
+                      >
+                        <Pencil aria-hidden="true" />
+                        Edit
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:bg-destructive/10"
+                        onClick={() => setDeleteTarget(svc)}
+                      >
+                        <Trash2 aria-hidden="true" />
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </Reveal>
         )}
       </div>
 
       {/* Edit Modal */}
-      {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
-          <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-display font-bold text-slate-900 dark:text-white">
-                Edit Service
-              </h2>
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-amber-700 dark:text-amber-400 mb-4">
+      <Dialog
+        open={!!editing}
+        onOpenChange={(open) => {
+          if (!open) setEditing(null);
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit Service</DialogTitle>
+            <DialogDescription className="text-warning">
               Saving edits resets this service's approval status to Pending Review.
-            </p>
-            <form onSubmit={handleSaveEdit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Title
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
+            </DialogDescription>
+          </DialogHeader>
+
+          <Form {...editForm}>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void editForm.handleSubmit(() => handleSaveEdit(e))(e);
+              }}
+              className="space-y-4"
+              noValidate
+            >
+              <FormField
+                control={editForm.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Title</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="text"
+                        required
+                        value={editTitle}
+                        onChange={(e) => {
+                          field.onChange(e);
+                          setEditTitle(e.target.value);
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <FormField
+                  control={editForm.control}
+                  name="category"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Category</FormLabel>
+                      <Select
+                        value={field.value}
+                        onValueChange={(v) => {
+                          field.onChange(v);
+                          setEditCategory(v as ServiceCategory);
+                        }}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {SERVICE_CATEGORIES.map((c) => (
+                            <SelectItem key={c} value={c}>
+                              {c}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={editForm.control}
+                  name="serviceMode"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Mode</FormLabel>
+                      <Select
+                        value={field.value}
+                        onValueChange={(v) => {
+                          field.onChange(v);
+                          setEditMode(v as ServiceMode);
+                        }}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {SERVICE_MODES.map((m) => (
+                            <SelectItem key={m} value={m}>
+                              {m}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Category
-                  </label>
-                  <select
-                    value={editCategory}
-                    onChange={(e) => setEditCategory(e.target.value as ServiceCategory)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
-                  >
-                    {SERVICE_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Mode
-                  </label>
-                  <select
-                    value={editMode}
-                    onChange={(e) => setEditMode(e.target.value as ServiceMode)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
-                  >
-                    {SERVICE_MODES.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <FormField
+                  control={editForm.control}
+                  name="basePrice"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Base Price ($)</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          required
+                          min={1}
+                          step="0.01"
+                          className="tabular-nums"
+                          value={editPrice}
+                          onChange={(e) => {
+                            field.onChange(e);
+                            setEditPrice(e.target.value);
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Base Price ($)
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min={1}
-                    step="0.01"
-                    value={editPrice}
-                    onChange={(e) => setEditPrice(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Duration
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editDuration}
-                    onChange={(e) => setEditDuration(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Area
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editArea}
-                    onChange={(e) => setEditArea(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
-                  />
-                </div>
-              </div>
+                <FormField
+                  control={editForm.control}
+                  name="estimatedDuration"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Duration</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="text"
+                          required
+                          value={editDuration}
+                          onChange={(e) => {
+                            field.onChange(e);
+                            setEditDuration(e.target.value);
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Description
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  minLength={20}
-                  value={editDescription}
-                  onChange={(e) => setEditDescription(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
+                <FormField
+                  control={editForm.control}
+                  name="serviceArea"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Area</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="text"
+                          required
+                          value={editArea}
+                          onChange={(e) => {
+                            field.onChange(e);
+                            setEditArea(e.target.value);
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-2">
-                <button
+              <FormField
+                control={editForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        rows={3}
+                        required
+                        minLength={20}
+                        value={editDescription}
+                        onChange={(e) => {
+                          field.onChange(e);
+                          setEditDescription(e.target.value);
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <DialogFooter className="pt-2">
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={() => setEditing(null)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200"
                 >
                   Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium"
-                >
+                </Button>
+                <Button type="submit" disabled={busy}>
                   {busy ? 'Saving...' : 'Save Changes'}
-                </button>
-              </div>
+                </Button>
+              </DialogFooter>
             </form>
-          </div>
-        </div>
-      )}
+          </Form>
+        </DialogContent>
+      </Dialog>
 
       {/* Delete Confirmation Modal */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-            <h2 className="text-lg font-display font-bold text-slate-900 dark:text-white">
-              Delete Service?
-            </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-              Permanently remove <span className="font-semibold">{deleteTarget.title}</span> from your offerings?
-            </p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button
+        <AlertDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setDeleteTarget(null);
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete Service?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Permanently remove{' '}
+                <span className="font-semibold text-foreground">{deleteTarget.title}</span>{' '}
+                from your offerings?
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => setDeleteTarget(null)}
-                className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="destructive"
                 disabled={busy}
                 onClick={handleDelete}
-                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium"
               >
                 {busy ? 'Deleting...' : 'Delete Service'}
-              </button>
-            </div>
-          </div>
-        </div>
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
     </DashboardLayout>
   );

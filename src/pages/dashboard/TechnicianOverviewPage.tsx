@@ -1,8 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Wrench, CheckCircle2, Inbox, ArrowRight } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Inbox, Wrench } from 'lucide-react';
 import { DashboardLayout } from '../../components/DashboardLayout.tsx';
+import { Reveal } from '../../components/Reveal.tsx';
 import { StatusLabel } from '../../components/StatusBadge.tsx';
+import { Button } from '../../components/ui/button.tsx';
+import { Card, CardContent, CardHeader } from '../../components/ui/card.tsx';
+import { Skeleton } from '../../components/ui/skeleton.tsx';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../../components/ui/table.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import { Booking, Service } from '../../types/index.ts';
 
@@ -28,104 +40,108 @@ export function TechnicianOverviewPage() {
   const approvedServices = services.filter((s) => s.approvalStatus === 'approved').length;
   const pendingRequests = bookings.filter((b) => b.status === 'requested').length;
 
+  const statCards = [
+    { label: 'Total Services', value: loading ? '—' : totalServices, Icon: Wrench },
+    { label: 'Approved Services', value: loading ? '—' : approvedServices, Icon: CheckCircle2 },
+    { label: 'Pending Requests', value: loading ? '—' : pendingRequests, Icon: Inbox },
+  ];
+
   return (
     <DashboardLayout
       title="Technician Overview"
       breadcrumb="Dashboard / Technician"
     >
       <div className="space-y-8">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-              <span className="text-xs font-medium">Total Services</span>
-              <Wrench className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            </div>
-            <p className="mt-3 text-3xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
-              {loading ? '—' : totalServices}
-            </p>
+        <Reveal>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+            {statCards.map(({ label, value, Icon }) => (
+              <Card key={label} className="p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    {label}
+                  </span>
+                  <span className="flex size-10 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                </div>
+                <p className="mt-3 font-display text-2xl font-extrabold tabular-nums text-foreground">
+                  {value}
+                </p>
+              </Card>
+            ))}
           </div>
+        </Reveal>
 
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-              <span className="text-xs font-medium">Approved Services</span>
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <p className="mt-3 text-3xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
-              {loading ? '—' : approvedServices}
-            </p>
-          </div>
+        <Reveal delay={0.1}>
+          <Card className="overflow-hidden">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 border-b">
+              <h2 className="font-display text-lg font-bold text-foreground">
+                Incoming Repair Queue
+              </h2>
+              <Button variant="ghost" size="sm" asChild className="text-primary">
+                <Link to="/dashboard/technician/requests">
+                  Manage queue
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              </Button>
+            </CardHeader>
 
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-              <span className="text-xs font-medium">Pending Requests</span>
-              <Inbox className="w-4 h-4 text-amber-500" />
-            </div>
-            <p className="mt-3 text-3xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
-              {loading ? '—' : pendingRequests}
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-            <h2 className="text-base font-display font-bold text-slate-900 dark:text-white">
-              Incoming Repair Queue
-            </h2>
-            <Link
-              to="/dashboard/technician/requests"
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
-            >
-              <span>Manage queue</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          {loading ? (
-            <div className="p-6 space-y-3 animate-pulse">
-              <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded" />
-              <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded" />
-            </div>
-          ) : bookings.length === 0 ? (
-            <div className="p-10 text-center text-sm text-slate-600 dark:text-slate-400">
-              No repair requests assigned to you yet.
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                  <tr>
-                    <th className="px-6 py-3 font-medium">Service</th>
-                    <th className="px-6 py-3 font-medium">Customer</th>
-                    <th className="px-6 py-3 font-medium">Preferred Date</th>
-                    <th className="px-6 py-3 font-medium">Status</th>
-                    <th className="px-6 py-3 font-medium text-right">Amount</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {bookings.slice(0, 6).map((b) => (
-                    <tr key={b._id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                      <td className="px-6 py-3.5 font-medium text-slate-900 dark:text-white">
-                        {b.serviceTitle}
-                      </td>
-                      <td className="px-6 py-3.5 text-slate-600 dark:text-slate-300">
-                        {b.customerName}
-                      </td>
-                      <td className="px-6 py-3.5 tabular-nums text-slate-600 dark:text-slate-400">
-                        {b.preferredDate}
-                      </td>
-                      <td className="px-6 py-3.5">
-                        <StatusLabel status={b.status} />
-                      </td>
-                      <td className="px-6 py-3.5 text-right tabular-nums font-medium text-slate-900 dark:text-white">
-                        ${(b.finalAmount ?? b.basePrice).toFixed(2)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+            <CardContent className="p-0">
+              {loading ? (
+                <div className="space-y-3 p-6" aria-busy="true">
+                  <Skeleton className="h-12 w-full rounded-lg" />
+                  <Skeleton className="h-12 w-full rounded-lg" />
+                  <Skeleton className="h-12 w-full rounded-lg" />
+                </div>
+              ) : bookings.length === 0 ? (
+                <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+                  <span className="flex size-14 items-center justify-center rounded-full bg-accent">
+                    <Inbox className="size-6 text-accent-foreground" aria-hidden="true" />
+                  </span>
+                  <p className="font-display text-lg font-semibold text-foreground">
+                    Queue is empty
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    No repair requests assigned to you yet.
+                  </p>
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="pl-6">Service</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead>Preferred Date</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="pr-6 text-right">Amount</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {bookings.slice(0, 6).map((b) => (
+                      <TableRow key={b._id}>
+                        <TableCell className="pl-6 font-medium text-foreground">
+                          {b.serviceTitle}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {b.customerName}
+                        </TableCell>
+                        <TableCell className="tabular-nums text-muted-foreground">
+                          {b.preferredDate}
+                        </TableCell>
+                        <TableCell>
+                          <StatusLabel status={b.status} />
+                        </TableCell>
+                        <TableCell className="pr-6 text-right font-medium tabular-nums text-foreground">
+                          ${(b.finalAmount ?? b.basePrice).toFixed(2)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </Reveal>
       </div>
     </DashboardLayout>
   );

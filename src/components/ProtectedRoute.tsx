@@ -4,6 +4,8 @@ import { ShieldAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { UserRole } from '../types/index.ts';
 import { getDashboardPath } from './Navbar.tsx';
+import { Skeleton } from './ui/skeleton.tsx';
+import { Button } from './ui/button.tsx';
 
 export function ProtectedRoute({
   allowedRoles,
@@ -17,15 +19,15 @@ export function ProtectedRoute({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1120] p-8">
-        <div className="max-w-5xl mx-auto space-y-6 animate-pulse">
-          <div className="h-8 w-56 bg-slate-200 dark:bg-slate-800 rounded-lg" />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="h-28 bg-slate-200 dark:bg-slate-800 rounded-xl" />
-            <div className="h-28 bg-slate-200 dark:bg-slate-800 rounded-xl" />
-            <div className="h-28 bg-slate-200 dark:bg-slate-800 rounded-xl" />
+      <div className="min-h-screen bg-background p-8" aria-busy="true">
+        <div className="mx-auto max-w-5xl space-y-6">
+          <Skeleton className="h-8 w-56" />
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
           </div>
-          <div className="h-72 bg-slate-200 dark:bg-slate-800 rounded-xl" />
+          <Skeleton className="h-72 rounded-xl" />
         </div>
       </div>
     );
@@ -38,27 +40,23 @@ export function ProtectedRoute({
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] dark:bg-[#0B1120] p-6">
-        <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center">
-          <div className="w-12 h-12 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto mb-4">
-            <ShieldAlert className="w-6 h-6" />
-          </div>
-          <h1 className="text-lg font-display font-bold text-slate-900 dark:text-white">
-            Role Access Restricted
+      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+        <div className="w-full max-w-md rounded-xl border bg-card p-8 text-center shadow-[0_24px_60px_-45px_rgba(15,23,42,0.6)]">
+          <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-warning/10 text-warning">
+            <ShieldAlert className="size-7" aria-hidden="true" />
+          </span>
+          <h1 className="mt-5 font-display text-lg font-bold text-foreground">
+            Role access restricted
           </h1>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-            This workspace is reserved for {allowedRoles.join(' / ')} accounts. Your current role is{' '}
-            <span className="font-semibold text-slate-900 dark:text-white capitalize">
-              {user.role}
-            </span>
-            .
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            This workspace is reserved for{' '}
+            <span className="font-semibold uppercase">{allowedRoles.join(' / ')}</span> accounts.
+            Your current role is{' '}
+            <span className="font-semibold capitalize text-foreground">{user.role}</span>.
           </p>
-          <Link
-            to={getDashboardPath(user.role)}
-            className="mt-6 inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium"
-          >
-            Go to Your Dashboard
-          </Link>
+          <Button className="mt-6" asChild>
+            <Link to={getDashboardPath(user.role)}>Go to your dashboard</Link>
+          </Button>
         </div>
       </div>
     );

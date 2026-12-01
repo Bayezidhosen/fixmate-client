@@ -10,6 +10,9 @@ import {
   Tooltip,
 } from 'recharts';
 import { DashboardLayout } from '../../components/DashboardLayout.tsx';
+import { Reveal } from '../../components/Reveal.tsx';
+import { Card } from '../../components/ui/card.tsx';
+import { Skeleton } from '../../components/ui/skeleton.tsx';
 import { apiFetch } from '../../lib/api.ts';
 
 interface AdminOverviewData {
@@ -49,8 +52,17 @@ export function AdminOverviewPage() {
       label: 'Total Revenue',
       value: data ? `$${data.metrics.totalRevenue.toFixed(2)}` : '—',
       icon: DollarSign,
+      valueClassName: 'text-success',
     },
   ];
+
+  const tooltipStyle = {
+    backgroundColor: 'var(--card)',
+    border: '1px solid var(--border)',
+    borderRadius: 12,
+    color: 'var(--foreground)',
+    fontSize: 12,
+  } as const;
 
   return (
     <DashboardLayout
@@ -58,85 +70,126 @@ export function AdminOverviewPage() {
       breadcrumb="Dashboard / Admin"
     >
       <div className="space-y-8">
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-          {kpis.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.label}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5"
-              >
-                <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-                  <span className="text-xs font-medium">{item.label}</span>
-                  <Icon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                </div>
-                <p className="mt-2.5 text-2xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
-                  {loading ? '—' : item.value}
-                </p>
+        <Reveal delay={0.05}>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {kpis.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Card key={item.label} className="p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                        {item.label}
+                      </p>
+                      <p
+                        className={`mt-2.5 font-display text-2xl font-extrabold tabular-nums text-foreground ${
+                          item.valueClassName ?? ''
+                        }`}
+                      >
+                        {loading ? '—' : item.value}
+                      </p>
+                    </div>
+                    <span
+                      className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground"
+                      aria-hidden="true"
+                    >
+                      <Icon className="size-5" />
+                    </span>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </Reveal>
+
+        <Reveal delay={0.05}>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* Category Breakdown Chart */}
+            <Card className="p-6">
+              <h2 className="font-display text-lg font-bold text-foreground">
+                Services &amp; Bookings by Category
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Live breakdown across the 7 hardware categories
+              </p>
+              <div className="mt-5 h-[300px] w-full" aria-busy={loading}>
+                {data ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data.categoryBreakdown} margin={{ top: 8, right: 8, left: -16, bottom: 20 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                      <XAxis
+                        dataKey="category"
+                        tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                        interval={0}
+                        angle={-20}
+                        textAnchor="end"
+                        height={54}
+                        axisLine={{ stroke: 'var(--border)' }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        contentStyle={tooltipStyle}
+                        labelStyle={{ color: 'var(--muted-foreground)' }}
+                        itemStyle={{ color: 'var(--foreground)' }}
+                        cursor={{ fill: 'var(--muted)', opacity: 0.6 }}
+                      />
+                      <Bar dataKey="services" name="Services" fill="var(--primary)" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="bookings" name="Bookings" fill="var(--muted-foreground)" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <Skeleton className="h-full w-full rounded-lg" />
+                )}
               </div>
-            );
-          })}
-        </div>
+            </Card>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Category Breakdown Chart */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-            <h2 className="text-base font-display font-bold text-slate-900 dark:text-white mb-1">
-              Services &amp; Bookings by Category
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">
-              Live breakdown across the 7 hardware categories
-            </p>
-            <div className="h-72 w-full">
-              {data ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={data.categoryBreakdown} margin={{ top: 8, right: 8, left: -16, bottom: 20 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                    <XAxis
-                      dataKey="category"
-                      tick={{ fontSize: 11, fill: '#64748B' }}
-                      interval={0}
-                      angle={-20}
-                      textAnchor="end"
-                      height={54}
-                    />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} />
-                    <Tooltip />
-                    <Bar dataKey="services" name="Services" fill="#2563EB" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="bookings" name="Bookings" fill="#0F172A" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="h-full bg-slate-100 dark:bg-slate-800 rounded-lg animate-pulse" />
-              )}
-            </div>
+            {/* Booking Status Pipeline Chart */}
+            <Card className="p-6">
+              <h2 className="font-display text-lg font-bold text-foreground">
+                Booking Pipeline Distribution
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Active and completed repair jobs by status
+              </p>
+              <div className="mt-5 h-[300px] w-full" aria-busy={loading}>
+                {data ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data.bookingsByStatus} margin={{ top: 8, right: 8, left: -16, bottom: 12 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                      <XAxis
+                        dataKey="status"
+                        tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                        axisLine={{ stroke: 'var(--border)' }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        contentStyle={tooltipStyle}
+                        labelStyle={{ color: 'var(--muted-foreground)' }}
+                        itemStyle={{ color: 'var(--foreground)' }}
+                        cursor={{ fill: 'var(--muted)', opacity: 0.6 }}
+                      />
+                      <Bar dataKey="count" name="Bookings" fill="var(--success)" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <Skeleton className="h-full w-full rounded-lg" />
+                )}
+              </div>
+            </Card>
           </div>
-
-          {/* Booking Status Pipeline Chart */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-            <h2 className="text-base font-display font-bold text-slate-900 dark:text-white mb-1">
-              Booking Pipeline Distribution
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">
-              Active and completed repair jobs by status
-            </p>
-            <div className="h-72 w-full">
-              {data ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={data.bookingsByStatus} margin={{ top: 8, right: 8, left: -16, bottom: 12 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                    <XAxis dataKey="status" tick={{ fontSize: 11, fill: '#64748B' }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} />
-                    <Tooltip />
-                    <Bar dataKey="count" name="Bookings" fill="#16A34A" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="h-full bg-slate-100 dark:bg-slate-800 rounded-lg animate-pulse" />
-              )}
-            </div>
-          </div>
-        </div>
+        </Reveal>
       </div>
     </DashboardLayout>
   );

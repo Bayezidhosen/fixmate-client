@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Wrench } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface SafeImageProps {
   src?: string | null;
@@ -16,11 +17,16 @@ export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImage
       <div
         role="img"
         aria-label={alt}
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 via-slate-50 to-blue-50 dark:from-slate-800 dark:via-slate-900 dark:to-slate-800 text-slate-500 dark:text-slate-400 p-4 text-center ${className}`}
+        className={cn(
+          'flex flex-col items-center justify-center bg-gradient-to-br from-muted via-card to-accent/40 p-4 text-center',
+          className
+        )}
       >
-        <Wrench className="w-7 h-7 text-blue-600 dark:text-blue-400 mb-1.5 opacity-80" />
+        <span className="flex size-10 items-center justify-center rounded-full bg-primary/10">
+          <Wrench className="size-5 text-primary opacity-80" aria-hidden="true" />
+        </span>
         {fallbackLabel && (
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300 line-clamp-2 max-w-[160px]">
+          <span className="mt-2 line-clamp-2 max-w-[160px] text-xs font-medium text-muted-foreground">
             {fallbackLabel}
           </span>
         )}
@@ -33,6 +39,8 @@ export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImage
       src={src}
       alt={alt}
       referrerPolicy="no-referrer"
+      loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
       className={className}
     />

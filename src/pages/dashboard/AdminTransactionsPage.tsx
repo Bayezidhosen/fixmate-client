@@ -1,7 +1,19 @@
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
+import { DollarSign, Receipt } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardLayout } from '../../components/DashboardLayout.tsx';
+import { Reveal } from '../../components/Reveal.tsx';
+import { Card } from '../../components/ui/card.tsx';
+import { Skeleton } from '../../components/ui/skeleton.tsx';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../../components/ui/table.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import { Payment } from '../../types/index.ts';
 
@@ -26,71 +38,94 @@ export function AdminTransactionsPage() {
       breadcrumb="Dashboard / Admin / Transactions"
     >
       <div className="space-y-6">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Platform Total Verified Revenue
-            </p>
-            <p className="mt-1 text-3xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
-              ${totalRevenue.toFixed(2)}
-            </p>
-          </div>
-          <p className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-            {payments.length} completed payments
-          </p>
-        </div>
+        <Reveal delay={0.05}>
+          <Card className="p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <span
+                  className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground"
+                  aria-hidden="true"
+                >
+                  <DollarSign className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    Platform Total Verified Revenue
+                  </p>
+                  <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-success">
+                    {loading ? '—' : `$${totalRevenue.toFixed(2)}`}
+                  </p>
+                </div>
+              </div>
+              <p className="font-mono text-xs tabular-nums text-muted-foreground">
+                {payments.length} completed payments
+              </p>
+            </div>
+          </Card>
+        </Reveal>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-          {loading ? (
-            <div className="p-6 space-y-3 animate-pulse">
-              <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded" />
-              <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded" />
-            </div>
-          ) : payments.length === 0 ? (
-            <div className="p-10 text-center text-sm text-slate-600 dark:text-slate-400">
-              No transactions recorded yet.
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                  <tr>
-                    <th className="px-6 py-3 font-medium">Customer</th>
-                    <th className="px-6 py-3 font-medium">Technician</th>
-                    <th className="px-6 py-3 font-medium">Service</th>
-                    <th className="px-6 py-3 font-medium">Transaction ID</th>
-                    <th className="px-6 py-3 font-medium">Date</th>
-                    <th className="px-6 py-3 font-medium text-right">Amount</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+        <Reveal delay={0.05}>
+          <Card className="overflow-hidden">
+            {loading ? (
+              <div className="space-y-3 p-6" aria-busy="true">
+                {Array.from({ length: 5 }).map((_, idx) => (
+                  <Skeleton key={idx} className="h-12 w-full rounded-lg" />
+                ))}
+              </div>
+            ) : payments.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
+                <span className="flex size-14 items-center justify-center rounded-full bg-accent">
+                  <Receipt className="size-6 text-accent-foreground" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="font-display text-lg font-semibold text-foreground">
+                    No transactions yet
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    No transactions recorded yet.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Technician</TableHead>
+                    <TableHead>Service</TableHead>
+                    <TableHead>Transaction ID</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {payments.map((p) => (
-                    <tr key={p._id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                      <td className="px-6 py-3.5 text-slate-900 dark:text-white font-medium">
+                    <TableRow key={p._id}>
+                      <TableCell className="py-3 font-medium text-foreground">
                         {p.customerName}
-                      </td>
-                      <td className="px-6 py-3.5 text-slate-600 dark:text-slate-300">
+                      </TableCell>
+                      <TableCell className="py-3 text-muted-foreground">
                         {p.technicianName}
-                      </td>
-                      <td className="px-6 py-3.5 text-slate-700 dark:text-slate-300">
+                      </TableCell>
+                      <TableCell className="py-3 text-foreground">
                         {p.serviceTitle}
-                      </td>
-                      <td className="px-6 py-3.5 font-mono text-xs text-slate-500 dark:text-slate-400">
+                      </TableCell>
+                      <TableCell className="py-3 font-mono text-xs text-muted-foreground">
                         {p.transactionId}
-                      </td>
-                      <td className="px-6 py-3.5 tabular-nums text-slate-500 dark:text-slate-400">
+                      </TableCell>
+                      <TableCell className="py-3 tabular-nums text-muted-foreground">
                         {format(new Date(p.paidAt), 'MMM d, yyyy')}
-                      </td>
-                      <td className="px-6 py-3.5 text-right tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
+                      </TableCell>
+                      <TableCell className="py-3 text-right tabular-nums font-semibold text-success">
                         ${p.amount.toFixed(2)}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+                </TableBody>
+              </Table>
+            )}
+          </Card>
+        </Reveal>
       </div>
     </DashboardLayout>
   );

@@ -1,15 +1,13 @@
 import React from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { Button } from './ui/button.tsx';
 
 interface State {
   hasError: boolean;
   message: string;
 }
 
-export class ErrorBoundary extends React.Component<
-  { children: React.ReactNode },
-  State
-> {
+export class ErrorBoundary extends React.Component<{ children: React.ReactNode }, State> {
   constructor(props: { children: React.ReactNode }) {
     super(props);
     this.state = { hasError: false, message: '' };
@@ -25,28 +23,25 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] dark:bg-[#0B1120] p-6">
-          <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center">
-            <div className="w-12 h-12 rounded-lg bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto mb-4">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-2">
+        <div className="flex min-h-screen items-center justify-center bg-background p-6">
+          <div className="w-full max-w-md rounded-xl border bg-card p-8 text-center shadow-[0_24px_60px_-45px_rgba(15,23,42,0.6)]">
+            <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
+              <AlertTriangle className="size-7" aria-hidden="true" />
+            </span>
+            <h1 className="mt-5 font-display text-xl font-bold text-foreground">
               Something went wrong
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">
-              {this.state.message}
-            </p>
-            <button
-              type="button"
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{this.state.message}</p>
+            <Button
+              className="mt-6"
               onClick={() => {
                 this.setState({ hasError: false, message: '' });
                 window.location.href = '/';
               }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors"
             >
-              <RotateCcw className="w-4 h-4" />
-              Return to Home
-            </button>
+              <RotateCcw aria-hidden="true" />
+              Return to home
+            </Button>
           </div>
         </div>
       );

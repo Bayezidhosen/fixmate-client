@@ -1,10 +1,37 @@
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
+import { ChevronDown, ShieldCheck, Users } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '../../components/ui/alert-dialog.tsx';
 import { DashboardLayout } from '../../components/DashboardLayout.tsx';
+import { Reveal } from '../../components/Reveal.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
+import { Button, buttonVariants } from '../../components/ui/button.tsx';
+import { Card, CardContent, CardHeader } from '../../components/ui/card.tsx';
+import { Skeleton } from '../../components/ui/skeleton.tsx';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../../components/ui/table.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import { User, UserRole } from '../../types/index.ts';
+import { cn } from '@/lib/utils';
+
+const ROLE_OPTIONS: UserRole[] = ['customer', 'technician', 'admin'];
 
 export function AdminUsersPage() {
   const { user: currentUser } = useAuth();
@@ -40,71 +67,136 @@ export function AdminUsersPage() {
       title="Manage Users"
       breadcrumb="Dashboard / Admin / Users"
     >
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-          <h2 className="text-base font-display font-bold text-slate-900 dark:text-white">
-            Registered Accounts ({users.length})
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Self-role modification is locked for safety.
-          </p>
-        </div>
+      <Reveal delay={0.05}>
+        <Card className="overflow-hidden">
+          <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
+            <div className="min-w-0">
+              <h2 className="font-display text-lg font-bold text-foreground">
+                Registered Accounts ({users.length})
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Self-role modification is locked for safety.
+              </p>
+            </div>
+            <span
+              className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground"
+              aria-hidden="true"
+            >
+              <ShieldCheck className="size-5" />
+            </span>
+          </CardHeader>
 
-        {loading ? (
-          <div className="p-6 space-y-3 animate-pulse">
-            <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded" />
-            <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded" />
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                <tr>
-                  <th className="px-6 py-3 font-medium">Name</th>
-                  <th className="px-6 py-3 font-medium">Email</th>
-                  <th className="px-6 py-3 font-medium">Area</th>
-                  <th className="px-6 py-3 font-medium">Joined</th>
-                  <th className="px-6 py-3 font-medium text-right">Role</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {users.map((u) => {
-                  const isSelf = u._id === currentUser?._id;
-                  return (
-                    <tr key={u._id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                      <td className="px-6 py-3.5 font-medium text-slate-900 dark:text-white">
-                        {u.name} {isSelf && <span className="text-xs text-blue-600">(You)</span>}
-                      </td>
-                      <td className="px-6 py-3.5 text-slate-600 dark:text-slate-300">
-                        {u.email}
-                      </td>
-                      <td className="px-6 py-3.5 text-slate-500 dark:text-slate-400">
-                        {u.area || '—'}
-                      </td>
-                      <td className="px-6 py-3.5 tabular-nums text-slate-500 dark:text-slate-400">
-                        {format(new Date(u.createdAt), 'MMM d, yyyy')}
-                      </td>
-                      <td className="px-6 py-3.5 text-right">
-                        <select
-                          disabled={isSelf || busyId === u._id}
-                          value={u.role}
-                          onChange={(e) => handleRoleChange(u._id, e.target.value as UserRole)}
-                          aria-label={`Role for ${u.name}`}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-white disabled:opacity-50"
-                        >
-                          <option value="customer">Customer</option>
-                          <option value="technician">Technician</option>
-                          <option value="admin">Admin</option>
-                        </select>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+          <CardContent className="pt-0">
+            {loading ? (
+              <div className="space-y-3" aria-busy="true">
+                {Array.from({ length: 5 }).map((_, idx) => (
+                  <Skeleton key={idx} className="h-12 w-full rounded-lg" />
+                ))}
+              </div>
+            ) : users.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+                <span className="flex size-14 items-center justify-center rounded-full bg-accent">
+                  <Users className="size-6 text-accent-foreground" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="font-display text-lg font-semibold text-foreground">
+                    No users found
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Registered accounts will appear here as soon as they sign up.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Area</TableHead>
+                    <TableHead>Joined</TableHead>
+                    <TableHead className="text-right">Role</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {users.map((u) => {
+                    const isSelf = u._id === currentUser?._id;
+                    return (
+                      <TableRow key={u._id}>
+                        <TableCell className="py-3 font-medium text-foreground">
+                          {u.name}
+                          {isSelf && (
+                            <span className="ml-1.5 text-xs font-medium text-primary">
+                              (You)
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell className="py-3 text-muted-foreground">
+                          {u.email}
+                        </TableCell>
+                        <TableCell className="py-3 text-muted-foreground">
+                          {u.area || '—'}
+                        </TableCell>
+                        <TableCell className="py-3 tabular-nums text-muted-foreground">
+                          {format(new Date(u.createdAt), 'MMM d, yyyy')}
+                        </TableCell>
+                        <TableCell className="py-3 text-right">
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={isSelf || busyId === u._id}
+                                aria-label={`Role for ${u.name}`}
+                                className="ml-auto capitalize"
+                              >
+                                {u.role}
+                                <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>
+                                  Change role for {u.name}?
+                                </AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Pick the new platform role for {u.email}. This takes
+                                  effect immediately.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <div className="grid gap-2">
+                                {ROLE_OPTIONS.map((role) => (
+                                  <AlertDialogAction
+                                    key={role}
+                                    disabled={busyId === u._id || role === u.role}
+                                    className={cn(
+                                      role === u.role
+                                        ? buttonVariants({ variant: 'outline' })
+                                        : buttonVariants({ variant: 'destructive' }),
+                                      'justify-start capitalize'
+                                    )}
+                                    onClick={() => handleRoleChange(u._id, role)}
+                                  >
+                                    {role === u.role ? `${role} (current)` : `Set as ${role}`}
+                                  </AlertDialogAction>
+                                ))}
+                              </div>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      </Reveal>
     </DashboardLayout>
   );
 }

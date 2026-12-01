@@ -1,32 +1,58 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard,
+  ArrowLeft,
+  ArrowRight,
+  CheckSquare,
+  ChevronsLeft,
   ClipboardList,
   CreditCard,
-  PlusCircle,
-  Wrench,
   Inbox,
-  Users,
-  CheckSquare,
-  Receipt,
-  User as UserIcon,
+  LayoutDashboard,
   LogOut,
   Menu,
-  X,
-  ArrowLeft,
-  Sun,
   Moon,
+  PlusCircle,
+  Receipt,
+  Sun,
+  User as UserIcon,
+  Users,
+  Wrench,
+  type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useTheme } from '../context/ThemeContext.tsx';
+import { SafeImage } from './SafeImage.tsx';
+import { Button } from './ui/button.tsx';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from './ui/breadcrumb.tsx';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu.tsx';
+import { Separator } from './ui/separator.tsx';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from './ui/sheet.tsx';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip.tsx';
+import { cn } from '@/lib/utils';
 
 interface NavItem {
   to: string;
   label: string;
-  icon: typeof LayoutDashboard;
+  icon: LucideIcon;
   end?: boolean;
 }
+
+const COLLAPSE_KEY = 'fixmate.sidebar.collapsed';
 
 export function DashboardLayout({
   title,
@@ -40,7 +66,16 @@ export function DashboardLayout({
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.localStorage.getItem(COLLAPSE_KEY) === '1';
+  });
+
+  useEffect(() => {
+    window.localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0');
+  }, [collapsed]);
 
   const customerNav: NavItem[] = [
     { to: '/dashboard/customer', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -78,146 +113,321 @@ export function DashboardLayout({
     navigate('/');
   };
 
-  const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
-      isActive
-        ? 'bg-blue-600 text-white'
-        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
-    }`;
+  const crumbs = breadcrumb
+    .split('/')
+    .map((part) => part.trim())
+    .filter(Boolean);
 
-  const SidebarContent = (
-    <div className="flex flex-col h-full">
-      <div className="px-5 h-16 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+    cn(
+      'group relative flex items-center gap-3 rounded-lg py-2.5 text-sm font-medium transition-all duration-200',
+      collapsed ? 'justify-center px-2.5' : 'px-3',
+      isActive
+        ? 'bg-primary text-primary-foreground shadow-[0_6px_16px_-10px_rgba(22,38,94,0.9)]'
+        : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+    );
+
+  const NavItems = ({ onNavigate }: { onNavigate?: () => void }) => (
+    <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-4" aria-label="Dashboard navigation">
+      {navItems.map((item) => {
+        const Icon = item.icon;
+        const link = (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            onClick={onNavigate}
+            className={navLinkClass}
+            title={collapsed ? item.label : undefined}
+          >
+            <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+            {!collapsed && <span className="truncate">{item.label}</span>}
+          </NavLink>
+        );
+
+        return collapsed ? (
+          <Tooltip key={item.to} delayDuration={0}>
+            <TooltipTrigger asChild>{link}</TooltipTrigger>
+            <TooltipContent side="right">{item.label}</TooltipContent>
+          </Tooltip>
+        ) : (
+          link
+        );
+      })}
+    </nav>
+  );
+
+  const SidebarFooter = ({ onNavigate }: { onNavigate?: () => void }) => (
+    <div className="space-y-1 border-t px-2.5 py-3">
+      <Link
+        to="/services"
+        onClick={onNavigate}
+        className={cn(
+          'flex items-center gap-3 rounded-lg py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
+          collapsed ? 'justify-center px-2.5' : 'px-3'
+        )}
+        title={collapsed ? 'Back to Marketplace' : undefined}
+      >
+        <ArrowLeft className="size-[18px] shrink-0" aria-hidden="true" />
+        {!collapsed && <span>Back to Marketplace</span>}
+      </Link>
+
+      <button
+        type="button"
+        onClick={() => {
+          toggleTheme();
+          onNavigate?.();
+        }}
+        className={cn(
+          'flex w-full items-center gap-3 rounded-lg py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
+          collapsed ? 'justify-center px-2.5' : 'px-3'
+        )}
+        title={collapsed ? 'Toggle theme' : undefined}
+      >
+        {theme === 'light' ? (
+          <Moon className="size-[18px] shrink-0" aria-hidden="true" />
+        ) : (
+          <Sun className="size-[18px] shrink-0" aria-hidden="true" />
+        )}
+        {!collapsed && <span>{theme === 'light' ? 'Dark theme' : 'Light theme'}</span>}
+      </button>
+
+      <button
+        type="button"
+        onClick={handleLogout}
+        className={cn(
+          'flex w-full items-center gap-3 rounded-lg py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10',
+          collapsed ? 'justify-center px-2.5' : 'px-3'
+        )}
+        title={collapsed ? 'Sign out' : undefined}
+      >
+        <LogOut className="size-[18px] shrink-0" aria-hidden="true" />
+        {!collapsed && <span>Sign out</span>}
+      </button>
+    </div>
+  );
+
+  const ProfileBlock = () =>
+    user ? (
+      <div className={cn('flex items-center gap-3 border-t px-3 py-3.5', collapsed && 'justify-center px-2')}>
+        {user.image ? (
+          <SafeImage
+            src={user.image}
+            alt={user.name}
+            className="size-9 shrink-0 rounded-full object-cover"
+          />
+        ) : (
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold uppercase text-primary-foreground">
+            {user.name.slice(0, 2)}
+          </span>
+        )}
+        {!collapsed && (
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-foreground">{user.name}</p>
+            <p className="truncate text-xs capitalize text-muted-foreground">{user.role} workspace</p>
+          </div>
+        )}
+      </div>
+    ) : null;
+
+  const SidebarContent = ({ onNavigate }: { onNavigate?: () => void } = {}) => (
+    <div className="flex h-full flex-col">
+      <div
+        className={cn(
+          'flex h-16 shrink-0 items-center border-b',
+          collapsed ? 'justify-center px-2' : 'justify-between px-4'
+        )}
+      >
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-base font-display font-bold text-slate-900 dark:text-white"
+          onClick={onNavigate}
+          className="inline-flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          <span className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center">
-            <Wrench className="w-3.5 h-3.5" />
+          <span className="flex size-[30px] items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <Wrench className="size-4" aria-hidden="true" />
           </span>
-          <span>FixMate</span>
+          {!collapsed && (
+            <span className="font-display text-base font-extrabold tracking-tight text-foreground">
+              Fix<span className="text-primary">Mate</span>
+            </span>
+          )}
         </Link>
-        <button
-          type="button"
-          onClick={() => setSidebarOpen(false)}
-          className="lg:hidden p-1.5 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        {!collapsed && (
+          <button
+            type="button"
+            onClick={() => setCollapsed(true)}
+            aria-label="Collapse sidebar"
+            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <ChevronsLeft className="size-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
-      <div className="px-4 py-4 border-b border-slate-200 dark:border-slate-800">
-        <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-          {user?.name}
-        </p>
-        <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-          {user?.email}
-        </p>
-        <p className="text-xs font-medium text-blue-600 dark:text-blue-400 capitalize mt-1.5">
-          {user?.role} Workspace
-        </p>
-      </div>
-
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Dashboard Navigation">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              onClick={() => setSidebarOpen(false)}
-              className={linkClass}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{item.label}</span>
-            </NavLink>
-          );
-        })}
-      </nav>
-
-      <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1">
-        <Link
-          to="/services"
-          className="flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Marketplace</span>
-        </Link>
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-left"
-        >
-          {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-          <span>{theme === 'light' ? 'Dark Theme' : 'Light Theme'}</span>
-        </button>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-left"
-        >
-          <LogOut className="w-4 h-4" />
-          <span>Sign Out</span>
-        </button>
-      </div>
+      <NavItems onNavigate={onNavigate} />
+      <SidebarFooter onNavigate={onNavigate} />
+      <ProfileBlock />
     </div>
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] dark:bg-[#0B1120]">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 sticky top-0 h-screen">
-        {SidebarContent}
-      </aside>
-
-      {/* Mobile Sidebar Overlay */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-slate-900/50"
-            onClick={() => setSidebarOpen(false)}
-          />
-          <aside className="relative w-72 max-w-[85vw] bg-white dark:bg-slate-900 h-full border-r border-slate-200 dark:border-slate-800 z-10">
-            {SidebarContent}
-          </aside>
-        </div>
-      )}
-
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
-          <div className="flex items-center gap-3 min-w-0">
+    <div className="flex min-h-screen bg-background">
+      <TooltipProvider delayDuration={100}>
+        {/* Desktop sidebar */}
+        <aside
+          className={cn(
+            'sticky top-0 hidden h-screen shrink-0 border-r bg-card transition-[width] duration-300 lg:flex lg:flex-col',
+            collapsed ? 'w-[76px]' : 'w-64'
+          )}
+        >
+          {SidebarContent()}
+          {collapsed && (
             <button
               type="button"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open dashboard menu"
-              className="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              onClick={() => setCollapsed(false)}
+              aria-label="Expand sidebar"
+              className="absolute -right-3 top-20 flex size-6 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
-              <Menu className="w-5 h-5" />
+              <ChevronsLeft className="size-3.5 rotate-180" aria-hidden="true" />
             </button>
-            <div className="min-w-0">
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                {breadcrumb}
-              </p>
-              <h1 className="text-base sm:text-lg font-display font-bold text-slate-900 dark:text-white truncate">
-                {title}
-              </h1>
+          )}
+        </aside>
+
+        {/* Mobile sidebar */}
+        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+          <SheetTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="fixed left-3 top-3 z-40 lg:hidden"
+              aria-label="Open dashboard menu"
+            >
+              <Menu aria-hidden="true" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-72 max-w-[85vw] gap-0 p-0 sm:max-w-xs">
+            <SheetTitle className="sr-only">Dashboard menu</SheetTitle>
+            <SidebarContent onNavigate={() => setMobileOpen(false)} />
+          </SheetContent>
+        </Sheet>
+
+        {/* Main */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 border-b bg-card/85 backdrop-blur-xl supports-[backdrop-filter]:bg-card/75">
+            <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+              <div className="min-w-0 pl-10 lg:pl-0">
+                <Breadcrumb>
+                  <BreadcrumbList>
+                    <BreadcrumbItem>
+                      <BreadcrumbLink asChild>
+                        <Link to="/">Home</Link>
+                      </BreadcrumbLink>
+                    </BreadcrumbItem>
+                    <BreadcrumbSeparator />
+                    {crumbs.slice(0, -1).map((crumb) => (
+                      <React.Fragment key={crumb}>
+                        <BreadcrumbItem>
+                          <BreadcrumbLink asChild>
+                            <Link to="/dashboard" className="capitalize">
+                              {crumb}
+                            </Link>
+                          </BreadcrumbLink>
+                        </BreadcrumbItem>
+                        <BreadcrumbSeparator />
+                      </React.Fragment>
+                    ))}
+                    <BreadcrumbItem>
+                      <BreadcrumbPage className="capitalize">{title}</BreadcrumbPage>
+                    </BreadcrumbItem>
+                  </BreadcrumbList>
+                </Breadcrumb>
+                <h1 className="truncate font-display text-base font-bold text-foreground sm:text-lg">
+                  {title}
+                </h1>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                <Button variant="outline" size="sm" asChild className="hidden sm:inline-flex">
+                  <Link to="/services">
+                    Browse Services
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={toggleTheme}
+                  aria-label="Toggle color theme"
+                >
+                  {theme === 'light' ? (
+                    <Moon aria-hidden="true" />
+                  ) : (
+                    <Sun aria-hidden="true" />
+                  )}
+                </Button>
+
+                {user && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="Open account menu"
+                        className="flex items-center gap-2 rounded-full border bg-card p-0.5 pr-2.5 shadow-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2"
+                      >
+                        {user.image ? (
+                          <SafeImage
+                            src={user.image}
+                            alt={user.name}
+                            className="size-8 rounded-full object-cover"
+                          />
+                        ) : (
+                          <span className="flex size-8 items-center justify-center rounded-full bg-primary text-[11px] font-semibold uppercase text-primary-foreground">
+                            {user.name.slice(0, 2)}
+                          </span>
+                        )}
+                        <ChevronsLeft className="hidden size-3.5 rotate-[-90deg] text-muted-foreground sm:block" aria-hidden="true" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-60">
+                      <DropdownMenuLabel className="font-normal">
+                        <p className="truncate text-sm font-semibold text-foreground">{user.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                      </DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem asChild>
+                        <Link to="/dashboard/profile">
+                          <UserIcon aria-hidden="true" />
+                          Profile Settings
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/services">
+                          <ArrowRight aria-hidden="true" />
+                          Browse Marketplace
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onSelect={handleLogout}
+                        className="text-destructive focus:text-destructive [&_svg]:text-destructive"
+                      >
+                        <LogOut aria-hidden="true" />
+                        Sign out
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
             </div>
-          </div>
+            <Separator className="hidden" />
+          </header>
 
-          <Link
-            to="/services"
-            className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
-          >
-            Browse Services
-          </Link>
-        </header>
-
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
-          {children}
-        </main>
-      </div>
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+            {children}
+          </main>
+        </div>
+      </TooltipProvider>
     </div>
   );
 }

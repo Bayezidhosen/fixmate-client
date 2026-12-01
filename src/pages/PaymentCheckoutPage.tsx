@@ -1,9 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CreditCard, Lock, ArrowLeft } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { ArrowLeft, CreditCard, Lock, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Navbar } from '../components/Navbar.tsx';
 import { apiFetch } from '../lib/api.ts';
+import { Badge } from '../components/ui/badge.tsx';
+import { Button } from '../components/ui/button.tsx';
+import { Card, CardContent } from '../components/ui/card.tsx';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '../components/ui/form.tsx';
+import { Input } from '../components/ui/input.tsx';
+import { Skeleton } from '../components/ui/skeleton.tsx';
 
 interface PreviewSessionInfo {
   id: string;
@@ -14,6 +30,22 @@ interface PreviewSessionInfo {
   paid: boolean;
 }
 
+const CARD_RE = /^\d{16}$/;
+
+const checkoutSchema = z.object({
+  cardNumber: z
+    .string()
+    .transform((v) => v.replace(/\s+/g, ''))
+    .refine(
+      (v) => CARD_RE.test(v),
+      'Enter the 16-digit Stripe test card (4242 4242 4242 4242).'
+    ),
+  expiry: z.string().trim().min(1, 'Expiry is required.'),
+  cvc: z.string().trim().min(3, 'CVC is required.'),
+});
+
+type CheckoutValues = z.infer<typeof checkoutSchema>;
+
 export function PaymentCheckoutPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -21,10 +53,13 @@ export function PaymentCheckoutPage() {
 
   const [session, setSession] = useState<PreviewSessionInfo | null>(null);
   const [loading, setLoading] = useState(true);
-  const [cardNumber, setCardNumber] = useState('4242 4242 4242 4242');
-  const [expiry, setExpiry] = useState('12/28');
-  const [cvc, setCvc] = useState('424');
   const [submitting, setSubmitting] = useState(false);
+
+  const form = useForm<CheckoutValues>({
+    resolver: zodResolver(checkoutSchema),
+    mode: 'onBlur',
+    defaultValues: { cardNumber: '4242 4242 4242 4242', expiry: '12/28', cvc: '424' },
+  });
 
   useEffect(() => {
     if (!sessionId) {
@@ -39,146 +74,169 @@ export function PaymentCheckoutPage() {
       .finally(() => setLoading(false));
   }, [sessionId]);
 
-  const handlePay = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!session) return;
+  const handlePay = form.handleSubmit(
+    async (values) => {
+      if (!session) return;
 
-    const digits = cardNumber.replace(/\s+/g, '');
-    if (digits.length < 16 || !/^\d+$/.test(digits)) {
+      const digits = values.cardNumber;
+      setSubmitting(true);
+      try {
+        const res = await apiFetch<{ redirectUrl: string }>(
+          '/api/payments/confirm-preview-checkout',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              sessionId: session.id,
+              cardLast4: digits.slice(-4),
+            }),
+          }
+        );
+        navigate(res.redirectUrl, { replace: true });
+      } catch (err: any) {
+        toast.error(err.message || 'Payment failed.');
+        setSubmitting(false);
+      }
+    },
+    () => {
       toast.error('Enter the 16-digit Stripe test card (4242 4242 4242 4242).');
-      return;
     }
-
-    setSubmitting(true);
-    try {
-      const res = await apiFetch<{ redirectUrl: string }>(
-        '/api/payments/confirm-preview-checkout',
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            sessionId: session.id,
-            cardLast4: digits.slice(-4),
-          }),
-        }
-      );
-      navigate(res.redirectUrl, { replace: true });
-    } catch (err: any) {
-      toast.error(err.message || 'Payment failed.');
-      setSubmitting(false);
-    }
-  };
+  );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-[#0B1120]">
+    <div className="flex min-h-screen flex-col bg-background">
       <Navbar />
-      <main className="flex-1 flex items-center justify-center p-4 py-12">
-        <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8">
-          {loading ? (
-            <div className="py-12 text-center text-sm text-slate-500">
-              Loading checkout session...
-            </div>
-          ) : !session ? (
-            <div className="text-center space-y-4">
-              <p className="text-sm text-red-600 dark:text-red-400">
-                Checkout session not found or expired.
-              </p>
-              <button
-                type="button"
-                onClick={() => navigate('/dashboard/customer/bookings')}
-                className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium"
-              >
-                Return to Bookings
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-                <div>
-                  <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
-                    Stripe Test Mode Checkout
-                  </p>
-                  <h1 className="text-lg font-display font-bold text-slate-900 dark:text-white mt-0.5">
-                    {session.serviceTitle}
-                  </h1>
-                </div>
-                <p className="text-xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
-                  ${session.amount.toFixed(2)}
-                </p>
+      <main className="flex flex-1 items-center justify-center px-4 py-12">
+        <Card className="w-full max-w-md shadow-[0_24px_60px_-45px_rgba(15,23,42,0.6)]">
+          <CardContent className="p-6 sm:p-8">
+            {loading ? (
+              <div className="space-y-4" aria-busy="true">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-7 w-3/4" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-12 w-full" />
               </div>
-
-              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                Technician: {session.technicianName} · Card details are never stored.
-              </p>
-
-              <form onSubmit={handlePay} className="mt-5 space-y-4">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Test Card Number
-                  </label>
-                  <div className="relative">
-                    <CreditCard className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      required
-                      value={cardNumber}
-                      onChange={(e) => setCardNumber(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white"
-                    />
+            ) : !session ? (
+              <div className="py-6 text-center">
+                <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-destructive/10">
+                  <CreditCard className="size-6 text-destructive" aria-hidden="true" />
+                </span>
+                <p className="mt-4 text-sm font-medium text-destructive">
+                  Checkout session not found or expired.
+                </p>
+                <Button className="mt-5" onClick={() => navigate('/dashboard/customer/bookings')}>
+                  Return to bookings
+                </Button>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-start justify-between gap-4 border-b pb-4">
+                  <div className="min-w-0">
+                    <Badge variant="info">Stripe test mode checkout</Badge>
+                    <h1 className="mt-2 truncate font-display text-lg font-bold text-foreground">
+                      {session.serviceTitle}
+                    </h1>
                   </div>
+                  <p className="shrink-0 font-display text-xl font-extrabold tabular-nums text-foreground">
+                    ${session.amount.toFixed(2)}
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                      Expiry
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={expiry}
-                      onChange={(e) => setExpiry(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                      CVC
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={cvc}
-                      onChange={(e) => setCvc(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full py-3 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-medium flex items-center justify-center gap-2"
-                >
-                  <Lock className="w-4 h-4" />
+                <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
+                  <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden="true" />
                   <span>
-                    {submitting
-                      ? 'Processing Test Payment...'
-                      : `Pay $${session.amount.toFixed(2)} Now`}
+                    Technician: {session.technicianName} · Card details are never stored.
                   </span>
-                </button>
+                </p>
 
-                <button
-                  type="button"
-                  onClick={() => navigate(`/payment/cancel?booking_id=${session.bookingId}`)}
-                  className="w-full py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium flex items-center justify-center gap-1.5"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  Cancel Payment
-                </button>
-              </form>
-            </>
-          )}
-        </div>
+                <Form {...form}>
+                  <form onSubmit={handlePay} className="mt-5 space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="cardNumber"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Test card number</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <CreditCard
+                                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                                aria-hidden="true"
+                              />
+                              <Input
+                                inputMode="numeric"
+                                autoComplete="cc-number"
+                                className="pl-9 font-mono tracking-wider"
+                                {...field}
+                              />
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <FormField
+                        control={form.control}
+                        name="expiry"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Expiry</FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder="MM/YY"
+                                autoComplete="cc-exp"
+                                className="font-mono"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="cvc"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>CVC</FormLabel>
+                            <FormControl>
+                              <Input
+                                inputMode="numeric"
+                                autoComplete="cc-csc"
+                                className="font-mono"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+                      <Lock aria-hidden="true" />
+                      {submitting
+                        ? 'Processing test payment…'
+                        : `Pay $${session.amount.toFixed(2)} now`}
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="w-full text-muted-foreground"
+                      onClick={() => navigate(`/payment/cancel?booking_id=${session.bookingId}`)}
+                    >
+                      <ArrowLeft aria-hidden="true" />
+                      Cancel payment
+                    </Button>
+                  </form>
+                </Form>
+              </>
+            )}
+          </CardContent>
+        </Card>
       </main>
     </div>
   );

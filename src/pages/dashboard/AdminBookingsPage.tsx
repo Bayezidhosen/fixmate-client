@@ -1,7 +1,20 @@
 import { useEffect, useState } from 'react';
+import { ClipboardList } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardLayout } from '../../components/DashboardLayout.tsx';
+import { Reveal } from '../../components/Reveal.tsx';
 import { StatusLabel } from '../../components/StatusBadge.tsx';
+import { Card } from '../../components/ui/card.tsx';
+import { Skeleton } from '../../components/ui/skeleton.tsx';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../../components/ui/table.tsx';
+import { Tabs, TabsList, TabsTrigger } from '../../components/ui/tabs.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import { BOOKING_STATUSES, Booking, BookingStatus } from '../../types/index.ts';
 
@@ -25,78 +38,89 @@ export function AdminBookingsPage() {
       breadcrumb="Dashboard / Admin / Bookings"
     >
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 w-fit">
-          {(['all', ...BOOKING_STATUSES] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setStatusFilter(tab)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium capitalize transition-colors ${
-                statusFilter === tab
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          value={statusFilter}
+          onValueChange={(value) => setStatusFilter(value as 'all' | BookingStatus)}
+        >
+          <TabsList className="h-auto flex-wrap bg-transparent p-0">
+            {(['all', ...BOOKING_STATUSES] as const).map((tab) => (
+              <TabsTrigger
+                key={tab}
+                value={tab}
+                className="capitalize rounded-full border px-4 py-2 text-xs font-medium data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none"
+              >
+                {tab}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-          {loading ? (
-            <div className="p-6 space-y-3 animate-pulse">
-              <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded" />
-              <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded" />
-            </div>
-          ) : bookings.length === 0 ? (
-            <div className="p-10 text-center text-sm text-slate-600 dark:text-slate-400">
-              No bookings match this status filter.
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                  <tr>
-                    <th className="px-6 py-3 font-medium">Service</th>
-                    <th className="px-6 py-3 font-medium">Customer</th>
-                    <th className="px-6 py-3 font-medium">Technician</th>
-                    <th className="px-6 py-3 font-medium">Date</th>
-                    <th className="px-6 py-3 font-medium">Status</th>
-                    <th className="px-6 py-3 font-medium">Payment</th>
-                    <th className="px-6 py-3 font-medium text-right">Amount</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+        <Reveal delay={0.05}>
+          <Card className="overflow-hidden">
+            {loading ? (
+              <div className="space-y-3 p-6" aria-busy="true">
+                {Array.from({ length: 5 }).map((_, idx) => (
+                  <Skeleton key={idx} className="h-12 w-full rounded-lg" />
+                ))}
+              </div>
+            ) : bookings.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
+                <span className="flex size-14 items-center justify-center rounded-full bg-accent">
+                  <ClipboardList className="size-6 text-accent-foreground" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="font-display text-lg font-semibold text-foreground">
+                    No bookings found
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    No bookings match this status filter.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Service</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Technician</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Payment</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {bookings.map((b) => (
-                    <tr key={b._id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                      <td className="px-6 py-3.5 font-medium text-slate-900 dark:text-white">
+                    <TableRow key={b._id}>
+                      <TableCell className="py-3 font-medium text-foreground">
                         {b.serviceTitle}
-                      </td>
-                      <td className="px-6 py-3.5 text-slate-600 dark:text-slate-300">
+                      </TableCell>
+                      <TableCell className="py-3 text-muted-foreground">
                         {b.customerName}
-                      </td>
-                      <td className="px-6 py-3.5 text-slate-600 dark:text-slate-300">
+                      </TableCell>
+                      <TableCell className="py-3 text-muted-foreground">
                         {b.technicianName}
-                      </td>
-                      <td className="px-6 py-3.5 tabular-nums text-slate-500 dark:text-slate-400">
+                      </TableCell>
+                      <TableCell className="py-3 tabular-nums text-muted-foreground">
                         {b.preferredDate}
-                      </td>
-                      <td className="px-6 py-3.5">
+                      </TableCell>
+                      <TableCell className="py-3">
                         <StatusLabel status={b.status} />
-                      </td>
-                      <td className="px-6 py-3.5">
+                      </TableCell>
+                      <TableCell className="py-3">
                         <StatusLabel status={b.paymentStatus} />
-                      </td>
-                      <td className="px-6 py-3.5 text-right tabular-nums font-medium text-slate-900 dark:text-white">
+                      </TableCell>
+                      <TableCell className="py-3 text-right tabular-nums font-semibold text-foreground">
                         ${(b.finalAmount ?? b.basePrice).toFixed(2)}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+                </TableBody>
+              </Table>
+            )}
+          </Card>
+        </Reveal>
       </div>
     </DashboardLayout>
   );

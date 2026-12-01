@@ -1,98 +1,74 @@
 import { Link } from 'react-router-dom';
-import { Wrench, Mail, Phone, MapPin } from 'lucide-react';
+import { ArrowRight, Mail, MapPin, Phone, Wrench } from 'lucide-react';
 import { SERVICE_CATEGORIES } from '../types/index.ts';
+import { Separator } from './ui/separator.tsx';
+
+const COMPANY_LINKS: Array<{ to: string; label: string }> = [
+  { to: '/about', label: 'About FixMate' },
+  { to: '/services', label: 'Browse Services' },
+  { to: '/sign-up', label: 'Become a Technician' },
+  { to: '/sign-in', label: 'Sign In' },
+];
+
+const SUPPORT_LINKS: Array<{ to: string; label: string }> = [
+  { to: '/services', label: 'Service Directory' },
+  { to: '/dashboard/customer/bookings', label: 'Track a Repair' },
+  { to: '/dashboard/customer/payments', label: 'Payment History' },
+  { to: '/dashboard/profile', label: 'Account Settings' },
+];
 
 export function Footer() {
   return (
-    <footer className="bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
-          <div>
+    <footer className="border-t bg-card">
+      <div className="container-page py-14">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="max-w-xs">
             <Link
               to="/"
-              className="inline-flex items-center gap-2 text-lg font-display font-bold tracking-tight text-slate-900 dark:text-white"
+              className="inline-flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
-              <span className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center">
-                <Wrench className="w-4 h-4" />
+              <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Wrench className="size-4" aria-hidden="true" />
               </span>
-              <span>FixMate</span>
+              <span className="font-display text-lg font-extrabold tracking-tight text-foreground">
+                Fix<span className="text-primary">Mate</span>
+              </span>
             </Link>
-            <p className="mt-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-xs">
-              Smart device and home appliance repairs by vetted specialists, with transparent pricing and post-completion payments.
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+              Smart device and home appliance repairs by vetted specialists, with transparent
+              pricing and payment released only after the job is completed.
             </p>
-            <div className="mt-5 flex items-center gap-4">
-              <a
-                href="https://x.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="FixMate on X"
-                className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
-              >
-                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                </svg>
-              </a>
-              <a
-                href="https://linkedin.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="FixMate on LinkedIn"
-                className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
-              >
-                LinkedIn
-              </a>
-              <a
-                href="https://github.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="FixMate on GitHub"
-                className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
-              >
-                GitHub
-              </a>
-            </div>
-          </div>
 
-          <div>
-            <h3 className="text-sm font-display font-semibold text-slate-900 dark:text-white mb-4">
-              Quick Links
-            </h3>
-            <ul className="space-y-2.5 text-sm text-slate-600 dark:text-slate-400">
-              <li>
-                <Link to="/" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-                  Home
-                </Link>
+            <ul className="mt-5 space-y-2.5 text-sm text-muted-foreground">
+              <li className="flex items-center gap-2.5">
+                <Mail className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                <a href="mailto:support@fixmate.io" className="transition-colors hover:text-foreground">
+                  support@fixmate.io
+                </a>
               </li>
-              <li>
-                <Link to="/services" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-                  Browse Services
-                </Link>
+              <li className="flex items-center gap-2.5">
+                <Phone className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>+1 (555) 234-5678</span>
               </li>
-              <li>
-                <Link to="/about" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-                  About FixMate
-                </Link>
-              </li>
-              <li>
-                <Link to="/sign-up" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-                  Join as Technician
-                </Link>
+              <li className="flex items-center gap-2.5">
+                <MapPin className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>Servicing Greater Metro Area</span>
               </li>
             </ul>
           </div>
 
           <div>
-            <h3 className="text-sm font-display font-semibold text-slate-900 dark:text-white mb-4">
-              Popular Categories
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Company
             </h3>
-            <ul className="space-y-2.5 text-sm text-slate-600 dark:text-slate-400">
-              {SERVICE_CATEGORIES.slice(0, 5).map((cat) => (
-                <li key={cat}>
+            <ul className="mt-4 space-y-2.5">
+              {COMPANY_LINKS.map((link) => (
+                <li key={link.to}>
                   <Link
-                    to={`/services?category=${encodeURIComponent(cat)}`}
-                    className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                    to={link.to}
+                    className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                   >
-                    {cat}
+                    {link.label}
                   </Link>
                 </li>
               ))}
@@ -100,29 +76,55 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="text-sm font-display font-semibold text-slate-900 dark:text-white mb-4">
-              Contact
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Support
             </h3>
-            <ul className="space-y-3 text-sm text-slate-600 dark:text-slate-400">
-              <li className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                <span>support@fixmate.io</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                <span className="tabular-nums">+1 (800) 555-0194</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-                <span>520 Market Street, Suite 400, San Francisco, CA</span>
-              </li>
+            <ul className="mt-4 space-y-2.5">
+              {SUPPORT_LINKS.map((link) => (
+                <li key={link.to}>
+                  <Link
+                    to={link.to}
+                    className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Repair Categories
+            </h3>
+            <ul className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+              {SERVICE_CATEGORIES.map((category) => (
+                <li key={category}>
+                  <Link
+                    to={`/services?category=${encodeURIComponent(category)}`}
+                    className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {category}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
-          <p>© {new Date().getFullYear()} FixMate Inc. All rights reserved.</p>
-          <p>Verified Technicians · Transparent Pricing · Post-Completion Stripe Checkout</p>
+        <Separator className="my-8" />
+
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <p className="text-xs text-muted-foreground">
+            © {new Date().getFullYear()} FixMate. All rights reserved.
+          </p>
+          <Link
+            to="/sign-up"
+            className="group inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-primary transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            Ready to fix something?
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </Link>
         </div>
       </div>
     </footer>

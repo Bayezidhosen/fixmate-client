@@ -1,32 +1,48 @@
 import { Link } from 'react-router-dom';
-import { XCircle } from 'lucide-react';
+import { ArrowLeft, Search, XCircle } from 'lucide-react';
 import { Navbar } from '../components/Navbar.tsx';
 import { Footer } from '../components/Footer.tsx';
+import { Button } from '../components/ui/button.tsx';
+import { Card, CardContent } from '../components/ui/card.tsx';
 
 export function PaymentCancelPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-[#0B1120]">
+    <div className="flex min-h-screen flex-col bg-background">
       <Navbar />
-      <main className="flex-1 flex items-center justify-center p-4 py-12">
-        <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center">
-          <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto mb-4">
-            <XCircle className="w-6 h-6" />
-          </div>
-          <h1 className="text-xl font-display font-bold text-slate-900 dark:text-white">
-            Payment Cancelled
-          </h1>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-            No charges were made. You can complete payment anytime from your bookings dashboard.
-          </p>
-          <div className="mt-6 flex items-center justify-center gap-3">
-            <Link
-              to="/dashboard/customer/bookings"
-              className="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium"
-            >
-              Return to My Bookings
-            </Link>
-          </div>
-        </div>
+      <main className="flex flex-1 items-center justify-center px-4 py-12">
+        <Card className="w-full max-w-md shadow-[0_24px_60px_-45px_rgba(15,23,42,0.6)]">
+          <CardContent className="p-8 text-center">
+            <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-warning/10 text-warning">
+              <XCircle className="size-7" aria-hidden="true" />
+            </span>
+
+            <p className="mt-5 text-xs font-semibold uppercase tracking-widest text-warning">
+              Payment cancelled
+            </p>
+            <h1 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-foreground">
+              No charge was made
+            </h1>
+            <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
+              Your checkout was cancelled before payment. Your booking is still safe — you can
+              return to it and complete the payment whenever you are ready.
+            </p>
+
+            <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+              <Button asChild>
+                <Link to="/dashboard/customer/bookings">
+                  <ArrowLeft aria-hidden="true" />
+                  Back to my bookings
+                </Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link to="/services">
+                  <Search aria-hidden="true" />
+                  Browse services
+                </Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </main>
       <Footer />
     </div>
