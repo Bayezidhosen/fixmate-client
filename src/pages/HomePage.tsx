@@ -45,7 +45,7 @@ import {
   Service,
   ServiceCategory,
 } from '../types/index.ts';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 
 interface StatsResponse {
   approvedServicesCount: number;
@@ -99,6 +99,7 @@ const FAQS = [
 ];
 
 export function HomePage() {
+  const reduce = useReducedMotion();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [featured, setFeatured] = useState<Service[]>([]);
@@ -156,7 +157,7 @@ export function HomePage() {
           <div className="container-page grid grid-cols-1 items-center gap-12 py-14 lg:grid-cols-12 lg:py-20">
             <motion.div
               className="lg:col-span-6"
-              initial={{ opacity: 0, y: 22 }}
+              initial={reduce ? false : { opacity: 0, y: 22 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             >
@@ -208,7 +209,7 @@ export function HomePage() {
 
             <motion.div
               className="lg:col-span-6"
-              initial={{ opacity: 0, scale: 0.97 }}
+              initial={reduce ? false : { opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
             >
@@ -312,16 +313,16 @@ export function HomePage() {
 
           <motion.div
             className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-7"
-            initial="hidden"
-            whileInView="visible"
+            initial={reduce ? false : 'hidden'}
+            whileInView={reduce ? undefined : 'visible'}
             viewport={{ once: true, amount: 0.15 }}
-            variants={stagger}
+            variants={reduce ? undefined : stagger}
           >
             {SERVICE_CATEGORIES.map((category) => {
               const Icon = CATEGORY_ICONS[category];
               const count = stats?.categoryCounts?.[category] ?? 0;
               return (
-                <motion.div key={category} variants={fadeUp}>
+                <motion.div key={category} variants={reduce ? undefined : fadeUp}>
                   <Link
                     to={`/services?category=${encodeURIComponent(category)}`}
                     className="group flex h-full flex-col justify-between rounded-xl border bg-card p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_16px_36px_-26px_rgba(15,23,42,0.6)]"
@@ -414,10 +415,10 @@ export function HomePage() {
 
             <motion.ol
               className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4"
-              initial="hidden"
-              whileInView="visible"
+              initial={reduce ? false : 'hidden'}
+              whileInView={reduce ? undefined : 'visible'}
               viewport={{ once: true, amount: 0.2 }}
-              variants={stagger}
+              variants={reduce ? undefined : stagger}
             >
               {[
                 {
@@ -441,7 +442,7 @@ export function HomePage() {
                   desc: 'Pay the confirmed amount securely once the job is marked completed.',
                 },
               ].map((item, idx) => (
-                <motion.li key={item.step} variants={fadeUp} className="relative">
+                <motion.li key={item.step} variants={reduce ? undefined : fadeUp} className="relative">
                   <span className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                     <item.icon className="size-5" aria-hidden="true" />
                   </span>
@@ -482,10 +483,10 @@ export function HomePage() {
 
             <motion.div
               className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:col-span-7"
-              initial="hidden"
-              whileInView="visible"
+              initial={reduce ? false : 'hidden'}
+              whileInView={reduce ? undefined : 'visible'}
               viewport={{ once: true, amount: 0.15 }}
-              variants={stagger}
+              variants={reduce ? undefined : stagger}
             >
               {[
                 {
@@ -511,7 +512,7 @@ export function HomePage() {
               ].map((feature) => (
                 <motion.div
                   key={feature.title}
-                  variants={fadeUp}
+                  variants={reduce ? undefined : fadeUp}
                   className="rounded-xl border bg-card p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_18px_40px_-30px_rgba(15,23,42,0.6)]"
                 >
                   <span className="flex size-10 items-center justify-center rounded-lg bg-accent text-accent-foreground">

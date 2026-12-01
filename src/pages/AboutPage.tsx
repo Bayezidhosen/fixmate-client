@@ -16,7 +16,7 @@ import { Badge } from '../components/ui/badge.tsx';
 import { Button } from '../components/ui/button.tsx';
 import { Card, CardContent } from '../components/ui/card.tsx';
 import { HERO_WORKSHOP_IMAGE } from '../types/index.ts';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 
 const PILLARS: Array<{ icon: LucideIcon; title: string; desc: string }> = [
   {
@@ -44,6 +44,7 @@ const GUARANTEES = [
 ];
 
 export function AboutPage() {
+  const reduce = useReducedMotion();
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Navbar />
@@ -95,13 +96,13 @@ export function AboutPage() {
           <div className="container-page py-14">
             <motion.div
               className="grid grid-cols-1 gap-6 md:grid-cols-3"
-              initial="hidden"
-              whileInView="visible"
+              initial={reduce ? false : 'hidden'}
+              whileInView={reduce ? undefined : 'visible'}
               viewport={{ once: true, amount: 0.2 }}
-              variants={stagger}
+              variants={reduce ? undefined : stagger}
             >
               {PILLARS.map((card) => (
-                <motion.div key={card.title} variants={fadeUp}>
+                <motion.div key={card.title} variants={reduce ? undefined : fadeUp}>
                   <Card className="h-full transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30">
                     <CardContent className="p-6">
                       <span className="flex size-11 items-center justify-center rounded-lg bg-accent text-accent-foreground">

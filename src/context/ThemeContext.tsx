@@ -7,22 +7,39 @@ interface ThemeContextValue {
   toggleTheme: () => void;
 }
 
+/** Shared with the inline bootstrap script in index.html (no FOUC). */
+export const THEME_STORAGE_KEY = 'fixmate.theme';
+
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
+
+function readStoredTheme(): Theme | null {
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return stored === 'dark' || stored === 'light' ? stored : null;
+  } catch {
+    return null;
+  }
+}
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window !== 'undefined') {
-      return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-    }
-    return 'light';
+    if (typeof window === 'undefined') return 'light';
+    // Prefer whatever the bootstrap script already applied to <html>,
+    // then localStorage, then the OS preference.
+    if (document.documentElement.classList.contains('dark')) return 'dark';
+    if (document.documentElement.classList.contains('light')) return 'light';
+    return readStoredTheme() ?? 'light';
   });
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
+    root.classList.toggle('dark', theme === 'dark');
+    root.classList.toggle('light', theme === 'light');
+    root.style.colorScheme = theme;
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Storage unavailable (private mode) — theme still works for this session.
     }
   }, [theme]);
 

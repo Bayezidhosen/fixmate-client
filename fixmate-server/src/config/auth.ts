@@ -54,6 +54,11 @@ export function initAuth(): AuthInstance {
       minPasswordLength: 6,
     },
     trustedOrigins: [env.FRONTEND_URL],
+    // Google OAuth 2.0 provider
+    google: {
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
+    },
   }) as unknown as AuthInstance;
 
   return authInstance;

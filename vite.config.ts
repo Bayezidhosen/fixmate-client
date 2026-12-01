@@ -37,6 +37,13 @@ export default defineConfig(() => {
         '@': path.resolve(rootDir, 'src'),
       },
     },
+    build: {
+      // The shell chunk (React, Radix, motion, cmdk, sonner, app code) is
+      // ~684 kB min / ~214 kB gzip. Heavy, route-specific libraries are
+      // already split out via React.lazy (Recharts, jsPDF, Zod + React Hook
+      // Form pages), so this is the shared baseline for every visit.
+      chunkSizeWarningLimit: 750,
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.

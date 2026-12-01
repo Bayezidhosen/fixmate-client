@@ -134,6 +134,15 @@ export function Navbar() {
         {/* Actions */}
         <div className="hidden items-center gap-2.5 md:flex">
           <CommandMenu />
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleTheme}
+            aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            title={theme === 'light' ? 'Dark mode' : 'Light mode'}
+          >
+            {theme === 'light' ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
+          </Button>
           {!user ? (
             <>
               <Button variant="ghost" size="sm" asChild>

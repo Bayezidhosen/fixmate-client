@@ -327,20 +327,31 @@ export function SignUpPage() {
                       {submitting ? 'Creating account…' : 'Create account'}
                       {!submitting && <ArrowRight aria-hidden="true" />}
                     </Button>
+
+                    {/* Continue with Google */}
+                    <Button
+                      type="button"
+                      size="lg"
+                      className="w-full mt-3"
+                      disabled={submitting}
+                      onClick={() => { window.location.href = '/api/auth/signin/google'; }}
+                    >
+                      Continue with Google
+                    </Button>
+
+                    <Separator className="my-5" />
+
+                    <p className="text-center text-sm text-muted-foreground">
+                      Already have an account?{' '}
+                      <Link
+                        to="/sign-in"
+                        className="font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      >
+                        Sign in
+                      </Link>
+                    </p>
                   </form>
                 </Form>
-
-                <Separator className="my-5" />
-
-                <p className="text-center text-sm text-muted-foreground">
-                  Already have an account?{' '}
-                  <Link
-                    to="/sign-in"
-                    className="font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                  >
-                    Sign in
-                  </Link>
-                </p>
               </CardContent>
             </Card>
           </div>

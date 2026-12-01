@@ -121,6 +121,10 @@ export function AdminUsersPage() {
                 <TableBody>
                   {users.map((u) => {
                     const isSelf = u._id === currentUser?._id;
+                    const joinedAt = new Date(u.createdAt);
+                    const joinedLabel = Number.isNaN(joinedAt.getTime())
+                      ? '—'
+                      : format(joinedAt, 'MMM d, yyyy');
                     return (
                       <TableRow key={u._id}>
                         <TableCell className="py-3 font-medium text-foreground">
@@ -138,7 +142,7 @@ export function AdminUsersPage() {
                           {u.area || '—'}
                         </TableCell>
                         <TableCell className="py-3 tabular-nums text-muted-foreground">
-                          {format(new Date(u.createdAt), 'MMM d, yyyy')}
+                          {joinedLabel}
                         </TableCell>
                         <TableCell className="py-3 text-right">
                           <AlertDialog>

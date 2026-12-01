@@ -247,138 +247,60 @@ export function SignInPage() {
                       {submitting ? 'Signing in…' : 'Sign in'}
                       {!submitting && <ArrowRight aria-hidden="true" />}
                     </Button>
+
+                    {/* Continue with Google */}
+                    <Button
+                      type="button"
+                      size="lg"
+                      className="w-full mt-3"
+                      disabled={submitting}
+                      onClick={() => { window.location.href = '/api/auth/signin/google'; }}
+                    >
+                      Continue with Google
+                    </Button>
+
+                    <Separator className="my-3" />
+
+                    {/* Seeded preview quick-fill */}
+                    <div className="mt-6 border-t pt-5">
+                      <p className="text-xs font-medium text-muted-foreground">
+                        Quick-fill seeded preview accounts:
+                      </p>
+                      <div className="mt-2.5 grid grid-cols-2 gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => fillDemo('alex.rivera@fixmate.io')}
+                        >
+                          Demo Customer
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => fillDemo('maya.chen@fixmate.io')}
+                        >
+                          Demo Technician
+                        </Button>
+                      </div>
+                    </div>
+
+                    <Separator className="my-5" />
+
+                    <p className="text-center text-sm text-muted-foreground">
+                      New to FixMate?{' '}
+                      <Link
+                        to="/sign-up"
+                        className="font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      >
+                        Create an account
+                      </Link>
+                    </p>
                   </form>
                 </Form>
-
-                {/* Seeded preview quick-fill */}
-                <div className="mt-6 border-t pt-5">
-                  <p className="text-xs font-medium text-muted-foreground">
-                    Quick-fill seeded preview accounts:
-                  </p>
-                  <div className="mt-2.5 grid grid-cols-2 gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => fillDemo('alex.rivera@fixmate.io')}
-                    >
-                      Demo Customer
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => fillDemo('maya.chen@fixmate.io')}
-                    >
-                      Demo Technician
-                    </Button>
-                  </div>
-                </div>
-
-                <Separator className="my-5" />
-
-                <p className="text-center text-sm text-muted-foreground">
-                  New to FixMate?{' '}
-                  <Link
-                    to="/sign-up"
-                    className="font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                  >
-                    Create an account
-                  </Link>
-                </p>
               </CardContent>
             </Card>
-
-            {/* One-Time Admin Setup Panel */}
-            {adminClaimRequired && (
-              <Card className="mt-4">
-                <CardContent className="p-5">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <Shield className="size-4 text-primary" aria-hidden="true" />
-                      <span className="font-display text-sm font-semibold text-foreground">
-                        First-run admin setup
-                      </span>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setShowAdminSetup((v) => !v)}
-                    >
-                      {showAdminSetup ? 'Hide' : 'Claim admin'}
-                    </Button>
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                    No administrator is configured yet. Set the initial admin email and password
-                    once, or configure ADMIN_EMAIL and ADMIN_PASSWORD in server secrets.
-                  </p>
-
-                  {showAdminSetup && (
-                    <Form {...adminForm}>
-                      <form onSubmit={handleAdminBootstrap} className="mt-4 space-y-3 border-t pt-4">
-                        <FormField
-                          control={adminForm.control}
-                          name="name"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs">Admin name</FormLabel>
-                              <FormControl>
-                                <Input placeholder="Platform Admin" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={adminForm.control}
-                          name="email"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs">Admin email</FormLabel>
-                              <FormControl>
-                                <Input
-                                  type="email"
-                                  placeholder="admin@yourdomain.com"
-                                  {...field}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={adminForm.control}
-                          name="password"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs">Password</FormLabel>
-                              <FormControl>
-                                <Input
-                                  type="password"
-                                  placeholder="Password (6+ chars, upper & lower)"
-                                  {...field}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <Button
-                          type="submit"
-                          variant="secondary"
-                          className="w-full"
-                          disabled={claimingAdmin}
-                        >
-                          <ShieldCheck aria-hidden="true" />
-                          {claimingAdmin ? 'Initializing…' : 'Initialize admin account'}
-                        </Button>
-                      </form>
-                    </Form>
-                  )}
-                </CardContent>
-              </Card>
-            )}
           </div>
         </div>
       </main>

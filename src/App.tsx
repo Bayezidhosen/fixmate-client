@@ -9,11 +9,24 @@ import { ScrollToTop } from './components/ScrollToTop.tsx';
 
 import { HomePage } from './pages/HomePage.tsx';
 import { ServicesPage } from './pages/ServicesPage.tsx';
-import { ServiceDetailsPage } from './pages/ServiceDetailsPage.tsx';
-import { AboutPage } from './pages/AboutPage.tsx';
-import { SignUpPage } from './pages/SignUpPage.tsx';
-import { SignInPage } from './pages/SignInPage.tsx';
-import { NotFoundPage } from './pages/NotFoundPage.tsx';
+
+// Route-level code splitting keeps the initial payload lean: Zod/React Hook
+// Form and the heavier page modules only load when a route is visited.
+const ServiceDetailsPage = lazy(() =>
+  import('./pages/ServiceDetailsPage.tsx').then((m) => ({ default: m.ServiceDetailsPage }))
+);
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage.tsx').then((m) => ({ default: m.AboutPage }))
+);
+const SignUpPage = lazy(() =>
+  import('./pages/SignUpPage.tsx').then((m) => ({ default: m.SignUpPage }))
+);
+const SignInPage = lazy(() =>
+  import('./pages/SignInPage.tsx').then((m) => ({ default: m.SignInPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage.tsx').then((m) => ({ default: m.NotFoundPage }))
+);
 
 // Auth-gated routes are code-split so dashboard/payment bundles (Recharts,
 // jsPDF, etc.) are only downloaded by the users who actually visit them.
