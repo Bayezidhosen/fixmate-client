@@ -1,0 +1,248 @@
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Toaster } from 'sonner';
+import { AuthProvider } from './context/AuthContext.tsx';
+import { ThemeProvider } from './context/ThemeContext.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { ProtectedRoute } from './components/ProtectedRoute.tsx';
+
+import { HomePage } from './pages/HomePage.tsx';
+import { ServicesPage } from './pages/ServicesPage.tsx';
+import { ServiceDetailsPage } from './pages/ServiceDetailsPage.tsx';
+import { AboutPage } from './pages/AboutPage.tsx';
+import { SignUpPage } from './pages/SignUpPage.tsx';
+import { SignInPage } from './pages/SignInPage.tsx';
+import { NotFoundPage } from './pages/NotFoundPage.tsx';
+
+// Auth-gated routes are code-split so dashboard/payment bundles (Recharts,
+// jsPDF, etc.) are only downloaded by the users who actually visit them.
+const PaymentCheckoutPage = lazy(() =>
+  import('./pages/PaymentCheckoutPage.tsx').then((m) => ({ default: m.PaymentCheckoutPage }))
+);
+const PaymentSuccessPage = lazy(() =>
+  import('./pages/PaymentSuccessPage.tsx').then((m) => ({ default: m.PaymentSuccessPage }))
+);
+const PaymentCancelPage = lazy(() =>
+  import('./pages/PaymentCancelPage.tsx').then((m) => ({ default: m.PaymentCancelPage }))
+);
+
+const CustomerOverviewPage = lazy(() =>
+  import('./pages/dashboard/CustomerOverviewPage.tsx').then((m) => ({ default: m.CustomerOverviewPage }))
+);
+const CustomerBookingsPage = lazy(() =>
+  import('./pages/dashboard/CustomerBookingsPage.tsx').then((m) => ({ default: m.CustomerBookingsPage }))
+);
+const CustomerPaymentsPage = lazy(() =>
+  import('./pages/dashboard/CustomerPaymentsPage.tsx').then((m) => ({ default: m.CustomerPaymentsPage }))
+);
+
+const TechnicianOverviewPage = lazy(() =>
+  import('./pages/dashboard/TechnicianOverviewPage.tsx').then((m) => ({ default: m.TechnicianOverviewPage }))
+);
+const TechnicianAddServicePage = lazy(() =>
+  import('./pages/dashboard/TechnicianAddServicePage.tsx').then((m) => ({ default: m.TechnicianAddServicePage }))
+);
+const TechnicianMyServicesPage = lazy(() =>
+  import('./pages/dashboard/TechnicianMyServicesPage.tsx').then((m) => ({ default: m.TechnicianMyServicesPage }))
+);
+const TechnicianRequestsPage = lazy(() =>
+  import('./pages/dashboard/TechnicianRequestsPage.tsx').then((m) => ({ default: m.TechnicianRequestsPage }))
+);
+
+const AdminOverviewPage = lazy(() =>
+  import('./pages/dashboard/AdminOverviewPage.tsx').then((m) => ({ default: m.AdminOverviewPage }))
+);
+const AdminUsersPage = lazy(() =>
+  import('./pages/dashboard/AdminUsersPage.tsx').then((m) => ({ default: m.AdminUsersPage }))
+);
+const AdminServicesPage = lazy(() =>
+  import('./pages/dashboard/AdminServicesPage.tsx').then((m) => ({ default: m.AdminServicesPage }))
+);
+const AdminBookingsPage = lazy(() =>
+  import('./pages/dashboard/AdminBookingsPage.tsx').then((m) => ({ default: m.AdminBookingsPage }))
+);
+const AdminTransactionsPage = lazy(() =>
+  import('./pages/dashboard/AdminTransactionsPage.tsx').then((m) => ({ default: m.AdminTransactionsPage }))
+);
+
+const ProfilePage = lazy(() =>
+  import('./pages/dashboard/ProfilePage.tsx').then((m) => ({ default: m.ProfilePage }))
+);
+
+function RouteFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] dark:bg-[#0B1120] p-6">
+      <div
+        role="status"
+        aria-label="Loading"
+        className="w-9 h-9 rounded-full border-[3px] border-slate-200 dark:border-slate-700 border-t-blue-600 animate-spin"
+      />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <ThemeProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Toaster position="top-right" richColors />
+            <Suspense fallback={<RouteFallback />}>
+              <Routes>
+                {/* Public Routes */}
+                <Route path="/" element={<HomePage />} />
+                <Route path="/services" element={<ServicesPage />} />
+                <Route path="/services/:id" element={<ServiceDetailsPage />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/sign-up" element={<SignUpPage />} />
+                <Route path="/sign-in" element={<SignInPage />} />
+
+                {/* Payment Routes */}
+                <Route
+                  path="/payment/checkout"
+                  element={
+                    <ProtectedRoute allowedRoles={['customer']}>
+                      <PaymentCheckoutPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/payment/success"
+                  element={
+                    <ProtectedRoute allowedRoles={['customer']}>
+                      <PaymentSuccessPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/payment/cancel"
+                  element={
+                    <ProtectedRoute allowedRoles={['customer']}>
+                      <PaymentCancelPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Customer Dashboard */}
+                <Route
+                  path="/dashboard/customer"
+                  element={
+                    <ProtectedRoute allowedRoles={['customer']}>
+                      <CustomerOverviewPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/customer/bookings"
+                  element={
+                    <ProtectedRoute allowedRoles={['customer']}>
+                      <CustomerBookingsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/customer/payments"
+                  element={
+                    <ProtectedRoute allowedRoles={['customer']}>
+                      <CustomerPaymentsPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Technician Dashboard */}
+                <Route
+                  path="/dashboard/technician"
+                  element={
+                    <ProtectedRoute allowedRoles={['technician']}>
+                      <TechnicianOverviewPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/technician/add-service"
+                  element={
+                    <ProtectedRoute allowedRoles={['technician']}>
+                      <TechnicianAddServicePage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/technician/my-services"
+                  element={
+                    <ProtectedRoute allowedRoles={['technician']}>
+                      <TechnicianMyServicesPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/technician/requests"
+                  element={
+                    <ProtectedRoute allowedRoles={['technician']}>
+                      <TechnicianRequestsPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Admin Dashboard */}
+                <Route
+                  path="/dashboard/admin"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminOverviewPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/admin/users"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminUsersPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/admin/services"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminServicesPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/admin/bookings"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminBookingsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/admin/transactions"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminTransactionsPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Shared Profile */}
+                <Route
+                  path="/dashboard/profile"
+                  element={
+                    <ProtectedRoute>
+                      <ProfilePage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Custom 404 */}
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
+        </AuthProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "name": "FixMate",
+  "description": "Smart Device & Home Appliance Repair Service Platform connecting customers with verified technicians.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
