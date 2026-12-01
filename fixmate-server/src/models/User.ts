@@ -16,6 +16,9 @@ import type { UserRole } from '../types/index.js';
  */
 const userSchema = new Schema(
   {
+    // Better Auth creates this ObjectId on sign-up; declared explicitly so it
+    // is part of the inferred document type.
+    _id: { type: Schema.Types.ObjectId, auto: true },
     name: { type: String, required: true, trim: true, maxlength: 100 },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 254 },
     image: { type: String, default: '' },
