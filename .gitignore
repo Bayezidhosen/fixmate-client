@@ -1,9 +1,35 @@
+# See https://help.github.com/articles/ignoring-files/ for more about .gitignore
+
+# Dependencies
 node_modules/
-build/
-dist/
-coverage/
-.DS_Store
+/pnp
+pnp.cjs
+
+# Logs
+/pids
 *.log
-.env*
+*.pid
+
+# Runtime state
+*.pid
+*.seed
+*.seed-override
+
+# Environment variables
+.env
 !.env.example
+
+# Build output
+dist/
+/dist
+
+# Data storage (local DB)
 .data/
+/.data
+
+# TypeScript
+*.tsbuildinfo
+/temp
+
+# Better Auth sessions
+*.session.*
